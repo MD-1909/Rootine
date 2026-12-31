@@ -68,16 +68,28 @@ data class ReviewSettings(
     val time: MinuteOfDay = 21 * 60,
 )
 
-/** Background context only: never a timeline entry, never "now", never alerts. */
+/**
+ * A background span (work, offline, sleep): shown as a band and start/end markers for context,
+ * never a timeline entry and never "now". Only sleep and offline can alert, at [notifyBefore] minutes before start.
+ */
 @Serializable
-data class WorkSettings(
+data class SpanSettings(
     val enabled: Boolean = false,
     val start: MinuteOfDay = 9 * 60 + 30,
+    /** Unused for offline, which always ends at wake-up time. */
     val end: MinuteOfDay = 18 * 60,
-    /** ISO day-of-week numbers, 1 = Monday … 7 = Sunday. */
+    /** ISO day-of-week numbers the span starts on, 1 = Monday … 7 = Sunday. */
     val days: Set<Int> = (1..5).toSet(),
     val showOnWidget: Boolean = true,
+    val notify: Boolean = false,
+    val notifyBefore: Int = 0,
 )
+
+enum class SpanKind(val label: String, val startWord: String, val endWord: String) {
+    WORK("Work", "WORK", "END WORK"),
+    OFFLINE("Offline", "OFFLINE", "BACK ONLINE"),
+    SLEEP("Sleep", "SLEEP", "WAKE UP"),
+}
 
 enum class DayView(val label: String) { LIST("LIST"), WATERFALL("WATERFALL"), NOW_NEXT("NOW·NEXT"), LOG("LOG") }
 
@@ -93,10 +105,24 @@ data class AppState(
     val deferrals: List<Deferral> = emptyList(),
     val namaz: NamazSettings = NamazSettings(),
     val review: ReviewSettings = ReviewSettings(),
-    val work: WorkSettings = WorkSettings(),
+    val work: SpanSettings = SpanSettings(),
+    val offline: SpanSettings = SpanSettings(start = 21 * 60 + 30, days = (1..7).toSet()),
+    val sleep: SpanSettings = SpanSettings(start = 23 * 60, end = 6 * 60, days = (1..7).toSet()),
     val dayView: DayView = DayView.LIST,
     /** Epoch millis up to which alarm events have been delivered. */
     val lastAlarmAt: Long = 0,
-)
+) {
+    fun span(kind: SpanKind) = when (kind) {
+        SpanKind.WORK -> work
+        SpanKind.OFFLINE -> offline
+        SpanKind.SLEEP -> sleep
+    }
+
+    fun withSpan(kind: SpanKind, s: SpanSettings) = when (kind) {
+        SpanKind.WORK -> copy(work = s)
+        SpanKind.OFFLINE -> copy(offline = s)
+        SpanKind.SLEEP -> copy(sleep = s)
+    }
+}
 
 fun occurrenceKey(taskId: String, originDay: Long) = "$taskId@$originDay"

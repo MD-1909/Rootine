@@ -6,7 +6,8 @@ import com.whytshadow.rootine.data.Prayer
 import com.whytshadow.rootine.data.Reminder
 import com.whytshadow.rootine.data.ScheduleItem
 import com.whytshadow.rootine.data.WeeklyTask
-import com.whytshadow.rootine.data.WorkSettings
+import com.whytshadow.rootine.data.SpanKind
+import com.whytshadow.rootine.data.SpanSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,17 +60,27 @@ class DayPlanTest {
     }
 
     @Test
-    fun workSpansOnlyOnWorkDaysAndNeverAsEntries() {
-        val s = noNamaz.copy(work = WorkSettings(enabled = true, start = 9 * 60, end = 17 * 60, days = setOf(4)))
-        val thuSpans = workSpans(s, thu.atStartOfDay(), thu.plusDays(1).atStartOfDay())
-        assertEquals(listOf(thu.at(9 * 60) to thu.at(17 * 60)), thuSpans)
-        assertTrue(workSpans(s, thu.plusDays(1).atStartOfDay(), thu.plusDays(2).atStartOfDay()).isEmpty())
-        assertTrue(timeline(s, thu.atStartOfDay(), thu.plusDays(1).atStartOfDay()).isEmpty())
-        // A night shift crossing midnight still shows in the early hours of the next day.
-        val night = s.copy(work = s.work.copy(start = 22 * 60, end = 6 * 60))
-        assertEquals(listOf(thu.at(22 * 60) to thu.plusDays(1).at(6 * 60)), workSpans(night, thu.plusDays(1).atStartOfDay(), thu.plusDays(1).at(8 * 60)))
+    fun spansOnlyOnTheirDaysAndNeverAsEntries() {
+        val s = noNamaz.copy(work = SpanSettings(enabled = true, start = 9 * 60, end = 17 * 60, days = setOf(4)))
+        val dayStart = thu.atStartOfDay()
+        assertEquals(listOf(Span(SpanKind.WORK, thu.at(9 * 60), thu.at(17 * 60))), spans(s, dayStart, dayStart.plusDays(1)))
+        assertTrue(spans(s, dayStart.plusDays(1), dayStart.plusDays(2)).isEmpty())
+        assertTrue(timeline(s, dayStart, dayStart.plusDays(1)).isEmpty())
     }
 
+    @Test
+    fun offlineEndsAtWakeUpAndCrossesMidnight() {
+        val s = noNamaz.copy(
+            offline = SpanSettings(enabled = true, start = 21 * 60 + 30, days = (1..7).toSet()),
+            sleep = SpanSettings(enabled = true, start = 23 * 60, end = 4 * 60, days = (1..7).toSet()),
+        )
+        val fri = thu.plusDays(1).atStartOfDay()
+        val early = spans(s, fri, fri.plusHours(2), listOf(SpanKind.OFFLINE))
+        assertEquals(listOf(Span(SpanKind.OFFLINE, thu.at(21 * 60 + 30), thu.plusDays(1).at(4 * 60))), early)
+        // Without sleep, offline falls back to ending at 6:00 AM.
+        val noSleep = s.copy(sleep = s.sleep.copy(enabled = false))
+        assertEquals(thu.plusDays(1).at(6 * 60), spans(noSleep, fri, fri.plusHours(2), listOf(SpanKind.OFFLINE)).single().end)
+    }
     @Test
     fun remindersOnOtherDays() {
         val zone = ZoneOffset.UTC

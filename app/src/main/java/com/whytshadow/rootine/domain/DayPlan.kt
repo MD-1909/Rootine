@@ -4,6 +4,7 @@ import com.whytshadow.rootine.data.AppState
 import com.whytshadow.rootine.data.Deferral
 import com.whytshadow.rootine.data.Prayer
 import com.whytshadow.rootine.data.Reminder
+import com.whytshadow.rootine.data.SpanKind
 import com.whytshadow.rootine.data.WeeklyTask
 import com.whytshadow.rootine.data.occurrenceKey
 import java.time.DayOfWeek
@@ -100,20 +101,32 @@ fun timeline(state: AppState, from: LocalDateTime, to: LocalDateTime): List<Time
 }
 
 /** Work-hour spans overlapping [from, to); a span crossing midnight belongs to the day it starts on. */
-fun workSpans(state: AppState, from: LocalDateTime, to: LocalDateTime): List<Pair<LocalDateTime, LocalDateTime>> {
-    val w = state.work
-    if (!w.enabled || w.start == w.end) return emptyList()
-    val out = mutableListOf<Pair<LocalDateTime, LocalDateTime>>()
-    var day = from.toLocalDate().minusDays(1)
-    while (!day.isAfter(to.toLocalDate())) {
-        if (day.dayOfWeek.value in w.days) {
-            val s = day.at(w.start)
-            val e = day.at(w.end).let { if (!it.isAfter(s)) it.plusDays(1) else it }
-            if (e.isAfter(from) && s.isBefore(to)) out += s to e
+data class Span(val kind: SpanKind, val start: LocalDateTime, val end: LocalDateTime)
+
+/** Offline has no end of its own: it lasts until wake-up (the end of sleep), or 6:00 AM if sleep is off. */
+fun spanEndMinute(state: AppState, kind: SpanKind): Int = when (kind) {
+    SpanKind.OFFLINE -> if (state.sleep.enabled) state.sleep.end else 6 * 60
+    else -> state.span(kind).end
+}
+
+/** Background spans overlapping [from, to); a span belongs to the day it starts on. */
+fun spans(state: AppState, from: LocalDateTime, to: LocalDateTime, kinds: Collection<SpanKind> = SpanKind.entries): List<Span> {
+    val out = mutableListOf<Span>()
+    for (kind in kinds) {
+        val cfg = state.span(kind)
+        val endMin = spanEndMinute(state, kind)
+        if (!cfg.enabled || cfg.start == endMin) continue
+        var day = from.toLocalDate().minusDays(1)
+        while (!day.isAfter(to.toLocalDate())) {
+            if (day.dayOfWeek.value in cfg.days) {
+                val s = day.at(cfg.start)
+                val e = day.at(endMin).let { if (!it.isAfter(s)) it.plusDays(1) else it }
+                if (e.isAfter(from) && s.isBefore(to)) out += Span(kind, s, e)
+            }
+            day = day.plusDays(1)
         }
-        day = day.plusDays(1)
     }
-    return out
+    return out.sortedBy { it.start }
 }
 
 fun tasksFor(state: AppState, day: LocalDate): List<TaskOccurrence> {
@@ -181,6 +194,14 @@ fun events(state: AppState, afterMillis: Long, untilMillis: Long, zone: ZoneId):
         if (state.review.enabled) {
             out += AlarmEvent("review:$day", millis(day.at(state.review.time)), EventKind.REVIEW,
                 "End-of-day review", "", day.toEpochDay().toString())
+        }
+        for (kind in listOf(SpanKind.OFFLINE, SpanKind.SLEEP)) {
+            val cfg = state.span(kind)
+            if (!cfg.enabled || !cfg.notify || day.dayOfWeek.value !in cfg.days) continue
+            val text = if (cfg.notifyBefore == 0) "Starting now · ${fmt(cfg.start)}"
+            else "In ${cfg.notifyBefore} min · ${fmt(cfg.start)}"
+            out += AlarmEvent("span:${kind.name}:$day", millis(day.at(cfg.start).minusMinutes(cfg.notifyBefore.toLong())),
+                EventKind.SCHEDULE, kind.label, text)
         }
         day = day.plusDays(1)
     }

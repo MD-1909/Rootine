@@ -11,13 +11,14 @@ import android.graphics.Typeface
 import android.text.TextPaint
 import android.text.TextUtils
 import com.whytshadow.rootine.data.AppState
+import com.whytshadow.rootine.data.SpanKind
 import com.whytshadow.rootine.domain.EntryKind
 import com.whytshadow.rootine.domain.TimelineEntry
 import com.whytshadow.rootine.domain.fmt
 import com.whytshadow.rootine.domain.fmtRange
 import com.whytshadow.rootine.domain.hourLabel
 import com.whytshadow.rootine.domain.timeline
-import com.whytshadow.rootine.domain.workSpans
+import com.whytshadow.rootine.domain.spans
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -28,7 +29,6 @@ object TimelineRenderer {
     private const val BLUE = 0xFF3794FF.toInt()
     private const val TEAL = 0xFF4EC9B0.toInt()
     private const val RED = 0xFFFF5F5F.toInt()
-    private const val PURPLE = 0xFFC586C0.toInt()
     /** Accent per overlap layer: VS Code blue, orange, yellow, purple (purple last, as work hours use it). */
     private val PALETTE = intArrayOf(BLUE, 0xFFCE9178.toInt(), 0xFFDCDCAA.toInt(), 0xFFC586C0.toInt())
 
@@ -57,39 +57,56 @@ object TimelineRenderer {
         return out
     }
 
+    /** Work purple, offline green, sleep indigo. */
+    fun spanColor(kind: SpanKind): Int = when (kind) {
+        SpanKind.WORK -> 0xFFC586C0.toInt()
+        SpanKind.OFFLINE -> 0xFF6A9955.toInt()
+        SpanKind.SLEEP -> 0xFF8E8CF0.toInt()
+    }
+
     fun windowStart(now: LocalDateTime): LocalDateTime = now.truncatedTo(ChronoUnit.HOURS)
 
     fun render(context: Context, state: AppState, now: LocalDateTime, w: Int, h: Int, offsetHours: Int = 0): Bitmap {
         val bmp = Bitmap.createBitmap(w.coerceAtLeast(1), h.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-        draw(Canvas(bmp), context, state, windowStart(now).plusHours(offsetHours.toLong()), HOURS, now, w, h, showWork = state.work.showOnWidget)
+        draw(
+            Canvas(bmp), context, state, windowStart(now).plusHours(offsetHours.toLong()), HOURS, now, w, h,
+            spanKinds = SpanKind.entries.filter { state.span(it).showOnWidget },
+        )
         return bmp
     }
 
     /** Draws [hours] hours starting at [from]. The now line and dimming only appear if [now] falls in the range. */
     fun draw(
         c: Canvas, context: Context, state: AppState, from: LocalDateTime, hours: Long, now: LocalDateTime,
-        w: Int, h: Int, showWork: Boolean = true, scanlines: Boolean = true,
+        w: Int, h: Int, spanKinds: Collection<SpanKind> = SpanKind.entries, scanlines: Boolean = true,
     ) {
         val d = context.resources.displayMetrics.density
         val mono = Typeface.MONOSPACE
         val sp = d * context.resources.configuration.fontScale
         val to = from.plusHours(hours)
         val totalMin = hours * 60f
-        val gutter = 36 * d
+        val gutter = 42 * d
         val nowInRange = !now.isBefore(from) && now.isBefore(to)
         fun y(t: LocalDateTime) = (Duration.between(from, t).toMinutes().toFloat() / totalMin * h).coerceIn(0f, h.toFloat())
 
-        if (showWork) {
-            val band = Paint().apply { color = withAlpha(PURPLE, 0x10) }
-            val hatch = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = withAlpha(PURPLE, 0x99); strokeWidth = 1.3f * d }
-            for ((s, e) in workSpans(state, from, to)) {
-                val top = y(s); val bottom = y(e)
-                c.drawRect(gutter - 8 * d, top, w.toFloat(), bottom, band)
-                c.save()
-                c.clipRect(gutter - 8 * d, top, gutter - 3 * d, bottom)
-                var k = top - 10 * d
-                while (k < bottom) { c.drawLine(gutter - 8 * d, k + 5 * d, gutter - 3 * d, k, hatch); k += 4 * d }
-                c.restore()
+        // Background spans: a faint wash over the block area plus a hatched strip per kind in the gutter,
+        // so overlapping spans (offline + sleep) stay distinguishable. Each is labelled where it starts.
+        val spanLabel = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9.5f * sp; typeface = mono; isFakeBoldText = true }
+        for (s in spans(state, from, to, spanKinds)) {
+            val color = spanColor(s.kind)
+            val top = y(s.start); val bottom = y(s.end)
+            val x0 = gutter - 14 * d + s.kind.ordinal * 4.5f * d
+            c.drawRect(x0, top, w.toFloat(), bottom, Paint().apply { this.color = withAlpha(color, 0x0E) })
+            val hatch = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = withAlpha(color, 0xB0); strokeWidth = 1.2f * d }
+            c.save()
+            c.clipRect(x0, top, x0 + 3 * d, bottom)
+            var k = top - 10 * d
+            while (k < bottom) { c.drawLine(x0, k + 4 * d, x0 + 3 * d, k, hatch); k += 3.5f * d }
+            c.restore()
+            if (!s.start.isBefore(from)) {
+                spanLabel.color = withAlpha(color, 0xDD)
+                val text = s.kind.startWord
+                c.drawText(text, w - 4 * d - spanLabel.measureText(text), top + 11 * sp, spanLabel)
             }
         }
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x2E3794FF; strokeWidth = 1 * d }
@@ -147,39 +164,49 @@ object TimelineRenderer {
             }
         }
 
-        val maxLayer = layers.values.maxOfOrNull { it.first } ?: 0
-        // All titles start right of the deepest bar, so a long block's title never sits on a nested block's edge.
-        val textX = gutter + maxLayer * 9 * d + 8 * d
-        val labelBands = mutableListOf<ClosedFloatingPointRange<Float>>()
-        for (e in entries) {
+        // Titles: shortest blocks claim their own top first. Longer blocks then take the first free line inside
+        // their own rect that isn't covered by a block drawn over them, so no title lands inside another block.
+        // The time range goes on a second line when there's room, otherwise inline after the title.
+        val titleH = 17 * sp
+        val subH = 15 * sp
+        val taken = mutableListOf<ClosedFloatingPointRange<Float>>()
+        fun overlaps(a: ClosedFloatingPointRange<Float>, b: ClosedFloatingPointRange<Float>) = a.start < b.endInclusive && b.start < a.endInclusive
+        for (e in entries.sortedBy { Duration.between(it.start, it.end) }) {
             val r = rects.getValue(e.id)
+            val layer = layers.getValue(e.id).first
+            val blocked = taken + entries.filter { o ->
+                o !== e && layers.getValue(o.id).first > layer && overlaps(rects.getValue(o.id).let { it.top..it.bottom }, r.top..r.bottom)
+            }.map { rects.getValue(it.id).let { rr -> rr.top..rr.bottom } }
+            var top = r.top + 1 * d
+            while (top + titleH <= r.bottom) {
+                val hit = blocked.filter { overlaps(it, top..(top + titleH)) }.maxOfOrNull { it.endInclusive } ?: break
+                top = hit + 1 * d
+            }
+            if (top + titleH > r.bottom) top = r.top + 1 * d
+
             val accent = accentOf(e)
             val past = !e.end.isAfter(now)
             val textColor = lighten(accent, 0.3f)
             title.color = if (past) withAlpha(textColor, 0x80) else textColor
             sub.color = withAlpha(textColor, 0xAA)
-            var baseline = r.top + 15 * sp
-            var moved = true
-            while (moved) {
-                moved = false
-                for (band in labelBands) {
-                    if (baseline - lineH + 3 * sp < band.endInclusive && baseline + 3 * sp > band.start) {
-                        baseline = band.endInclusive + lineH - 2 * sp; moved = true
-                    }
-                }
-            }
-            val avail = r.right - textX - 2 * d
+            val x = r.left + 8 * d
+            val avail = r.right - x - 4 * d
             c.save()
-            c.clipRect(r.left, r.top, r.right, maxOf(r.bottom, baseline + 4 * sp))
+            c.clipRect(r)
             val name = if (e.kind == EntryKind.NAMAZ) "${e.title} \u00B7 ${fmt(e.start)}" else e.title
-            c.drawText(TextUtils.ellipsize(name, title, avail, TextUtils.TruncateAt.END).toString(), textX, baseline, title)
-            labelBands += (baseline - lineH + 3 * sp)..(baseline + 3 * sp)
-            val subBaseline = baseline + 15 * sp
-            if (e.kind == EntryKind.SCHEDULE && subBaseline + 3 * sp < r.bottom &&
-                labelBands.none { subBaseline - 12 * sp < it.endInclusive && subBaseline + 3 * sp > it.start }
-            ) {
-                c.drawText(TextUtils.ellipsize(fmtRange(e.start, e.end), sub, avail, TextUtils.TruncateAt.END).toString(), textX, subBaseline, sub)
-                labelBands += (subBaseline - 12 * sp)..(subBaseline + 3 * sp)
+            val shown = TextUtils.ellipsize(name, title, avail, TextUtils.TruncateAt.END).toString()
+            c.drawText(shown, x, top + 13 * sp, title)
+            taken += top..(top + titleH)
+            if (e.kind == EntryKind.SCHEDULE) {
+                val range = fmtRange(e.start, e.end)
+                val subTop = top + titleH
+                val inlineX = x + title.measureText(shown) + 8 * d
+                if (subTop + subH <= r.bottom && blocked.none { overlaps(it, subTop..(subTop + subH)) }) {
+                    c.drawText(TextUtils.ellipsize(range, sub, avail, TextUtils.TruncateAt.END).toString(), x, subTop + 11.5f * sp, sub)
+                    taken += subTop..(subTop + subH)
+                } else if (inlineX + sub.measureText(range) <= r.right - 4 * d) {
+                    c.drawText(range, inlineX, top + 13 * sp, sub)
+                }
             }
             c.restore()
         }

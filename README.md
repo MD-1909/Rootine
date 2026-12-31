@@ -57,10 +57,12 @@ The app is designed to be used mostly through a full-page widget with three pane
 - Four switchable day views: **List**, **Waterfall** (full-day timeline like the widget), **Now·Next** (current block with progress plus countdowns) and **Log** (the day as a terminal printout).
 - **Blueprint** is where you define the daily time blocks and weekly tasks that every day is built from.
 
-### Work hours (optional)
-- Set work hours and days (Mon–Fri by default) in Settings.
-- They appear as a hatched purple band and as work start/end markers, purely for context: never highlighted as "now" and never alert.
-- Optionally shown on the widget's timeline too.
+### Work, Offline and Sleep (optional)
+Three background spans, each set up in Settings, shown as hatched bands and start/end markers. They are context only: never highlighted as "now".
+- **Work** (purple): hours and days, Mon–Fri by default. Never alerts.
+- **Offline** (green): screens down from a start time until you wake up. Optional alert before it starts.
+- **Sleep** (indigo): bedtime to wake-up. Optional alert before bedtime.
+- Each can be shown on or hidden from the widget's timeline.
 
 ### Namaz (optional)
 - A single toggle in Settings turns off everything namaz-related.

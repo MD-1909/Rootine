@@ -35,12 +35,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.whytshadow.rootine.data.AppState
+import com.whytshadow.rootine.data.SpanKind
 import com.whytshadow.rootine.domain.EntryKind
 import com.whytshadow.rootine.domain.TimelineEntry
 import com.whytshadow.rootine.domain.fmt
 import com.whytshadow.rootine.domain.fmtRange
 import com.whytshadow.rootine.domain.timeline
-import com.whytshadow.rootine.domain.workSpans
+import com.whytshadow.rootine.domain.spans
 import com.whytshadow.rootine.ui.Mini
 import com.whytshadow.rootine.ui.theme.Pda
 import com.whytshadow.rootine.widget.TimelineRenderer
@@ -48,7 +49,7 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-private val Work = Color(0xFFC586C0)
+private fun spanColor(kind: SpanKind) = Color(TimelineRenderer.spanColor(kind))
 
 private fun dayEntries(state: AppState, date: LocalDate): List<TimelineEntry> {
     val start = date.atStartOfDay()
@@ -59,19 +60,21 @@ private fun accentOf(e: TimelineEntry) = if (e.kind == EntryKind.NAMAZ) Pda.Teal
 private fun isActive(e: TimelineEntry, now: LocalDateTime) = !now.isBefore(e.start) && now.isBefore(e.end)
 private fun subtitle(e: TimelineEntry) = if (e.kind == EntryKind.SCHEDULE) fmtRange(e.start, e.end) else "Jamat ${fmt(e.start)}"
 
-/** Work start/end markers that fall on [date], interleaved with the day's entries by time. */
+/** Span start/end markers (work, offline, sleep) that fall on [date], interleaved with the day's entries by time. */
 private sealed interface DayItem { val at: LocalDateTime }
 private data class EntryRow(val e: TimelineEntry) : DayItem { override val at get() = e.start }
-private data class WorkMark(override val at: LocalDateTime, val start: Boolean) : DayItem
+private data class SpanMark(override val at: LocalDateTime, val kind: SpanKind, val start: Boolean) : DayItem {
+    val text get() = if (start) kind.startWord else kind.endWord
+}
 
 private fun rows(state: AppState, date: LocalDate): List<DayItem> {
     val start = date.atStartOfDay()
     val end = start.plusDays(1)
-    val marks = workSpans(state, start, end).flatMap { (s, e) -> listOf(WorkMark(s, true), WorkMark(e, false)) }
+    val marks = spans(state, start, end).flatMap { listOf(SpanMark(it.start, it.kind, true), SpanMark(it.end, it.kind, false)) }
         .filter { !it.at.isBefore(start) && it.at.isBefore(end) }
     // Markers sort ahead of entries at the same minute, entries keep their timeline order.
     return (marks + dayEntries(state, date).map { EntryRow(it) })
-        .sortedWith(compareBy<DayItem> { it.at }.thenBy { if (it is WorkMark) 0 else 1 })
+        .sortedWith(compareBy<DayItem> { it.at }.thenBy { if (it is SpanMark) 0 else 1 })
 }
 
 fun formatSpan(minutes: Long): String = when {
@@ -81,20 +84,20 @@ fun formatSpan(minutes: Long): String = when {
 }
 
 @Composable
-private fun WorkRule(text: String) {
+private fun SpanRule(text: String, color: Color) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        DashLine(Modifier.weight(1f))
-        Text("  $text  ", color = Work, style = MaterialTheme.typography.labelSmall)
-        DashLine(Modifier.weight(1f))
+        DashLine(Modifier.weight(1f), color)
+        Text("  $text  ", color = color, style = MaterialTheme.typography.labelSmall)
+        DashLine(Modifier.weight(1f), color)
     }
 }
 
 @Composable
-private fun DashLine(modifier: Modifier) {
+private fun DashLine(modifier: Modifier, color: Color) {
     Canvas(modifier.height(1.dp)) {
         var x = 0f
         while (x < size.width) {
-            drawRect(Work.copy(alpha = 0.6f), Offset(x, 0f), Size(4.dp.toPx(), size.height)); x += 7.dp.toPx()
+            drawRect(color.copy(alpha = 0.6f), Offset(x, 0f), Size(4.dp.toPx(), size.height)); x += 7.dp.toPx()
         }
     }
 }
@@ -126,7 +129,7 @@ fun ListView(state: AppState, date: LocalDate, now: LocalDateTime) {
     items.forEach {
         when (it) {
             is EntryRow -> EntryItem(it.e, now)
-            is WorkMark -> WorkRule(if (it.start) "WORK · ${fmt(it.at)}" else "END WORK · ${fmt(it.at)}")
+            is SpanMark -> SpanRule("${it.text} · ${fmt(it.at)}", spanColor(it.kind))
         }
     }
 }
@@ -150,12 +153,16 @@ fun WaterfallView(state: AppState, date: LocalDate, now: LocalDateTime) {
             drawIntoCanvas {
                 TimelineRenderer.draw(
                     it.nativeCanvas, context, state, date.atStartOfDay(), 24, now,
-                    size.width.toInt(), size.height.toInt(), showWork = true, scanlines = false,
+                    size.width.toInt(), size.height.toInt(), scanlines = false,
                 )
             }
         }
     }
-    if (state.work.enabled && date.dayOfWeek.value in state.work.days) Mini("▨ work hours", Work)
+    val dayStart = date.atStartOfDay()
+    val kinds = spans(state, dayStart, dayStart.plusDays(1)).map { it.kind }.distinct()
+    if (kinds.isNotEmpty()) Row {
+        kinds.forEach { Text("▨ ${it.label.lowercase()}   ", color = spanColor(it), style = MaterialTheme.typography.labelSmall) }
+    }
 }
 
 @Composable
@@ -197,14 +204,15 @@ fun NowNextView(state: AppState, now: LocalDateTime) {
                 Mini("at ${fmt(next.start)}")
             } else Mini("// nothing else today")
         }
-        val day = now.toLocalDate().atStartOfDay()
-        val spans = workSpans(state, day, day.plusDays(1))
-        val inWork = spans.firstOrNull { !now.isBefore(it.first) && now.isBefore(it.second) }
-        val laterWork = spans.firstOrNull { it.first.isAfter(now) }
-        if (inWork != null || laterWork != null) Column(horizontalAlignment = Alignment.End) {
-            Mini(if (inWork != null) "WORK ENDS IN" else "WORK STARTS IN", Work)
-            val target = inWork?.second ?: laterWork!!.first
-            Text(formatSpan(Duration.between(now, target).toMinutes() + 1), color = Work, style = MaterialTheme.typography.titleLarge)
+        // The next span boundary: "<SPAN> ENDS IN" while inside one, otherwise the next one starting.
+        val around = spans(state, now.minusDays(1), now.plusDays(1))
+        val boundary = (around.filter { !now.isBefore(it.start) && now.isBefore(it.end) }.map { Triple(it.kind, it.end, true) } +
+            around.filter { it.start.isAfter(now) }.map { Triple(it.kind, it.start, false) })
+            .minByOrNull { it.second }
+        if (boundary != null) Column(horizontalAlignment = Alignment.End) {
+            val (kind, at, ending) = boundary
+            Mini(if (ending) "${kind.label.uppercase()} ENDS IN" else "${kind.label.uppercase()} IN", spanColor(kind))
+            Text(formatSpan(Duration.between(now, at).toMinutes() + 1), color = spanColor(kind), style = MaterialTheme.typography.titleLarge)
         }
     }
 
@@ -232,10 +240,11 @@ fun LogView(state: AppState, date: LocalDate, now: LocalDateTime) {
         Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             val time = fmt(row.at)
             when (row) {
-                is WorkMark -> {
-                    Text(time, color = Work, style = style, modifier = Modifier.widthIn(min = 76.dp))
-                    Text(if (row.start) "── work start " else "── work end ", color = Work, style = style)
-                    Text("─".repeat(40), color = Work.copy(alpha = 0.6f), style = style, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.weight(1f))
+                is SpanMark -> {
+                    val color = spanColor(row.kind)
+                    Text(time, color = color, style = style, modifier = Modifier.widthIn(min = 76.dp))
+                    Text("── ${row.text.lowercase()} ", color = color, style = style)
+                    Text("─".repeat(40), color = color.copy(alpha = 0.6f), style = style, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.weight(1f))
                 }
                 is EntryRow -> {
                     val e = row.e

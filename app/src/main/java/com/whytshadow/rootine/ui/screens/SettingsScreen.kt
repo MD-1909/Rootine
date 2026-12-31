@@ -27,6 +27,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.whytshadow.rootine.data.AppState
 import com.whytshadow.rootine.data.Prayer
 import com.whytshadow.rootine.data.Repo
+import com.whytshadow.rootine.data.SpanKind
+import com.whytshadow.rootine.data.SpanSettings
+import com.whytshadow.rootine.domain.fmt
+import com.whytshadow.rootine.domain.spanEndMinute
+import com.whytshadow.rootine.widget.TimelineRenderer
+import androidx.compose.ui.graphics.Color
 import com.whytshadow.rootine.ui.DayChips
 import com.whytshadow.rootine.ui.Mini
 import com.whytshadow.rootine.ui.Panel
@@ -76,24 +82,12 @@ fun SettingsScreen(state: AppState) {
         }
         SectionGap()
 
-        val w = state.work
-        Panel("WORK") {
-            SwitchRow("Work hours", w.enabled, sub = "Shown as background context, never as \"now\" and never alerts") { on ->
-                Repo.launchUpdate { it.copy(work = it.work.copy(enabled = on)) }
-            }
-            if (w.enabled) {
-                TimeRow("Start", w.start) { m -> Repo.launchUpdate { it.copy(work = it.work.copy(start = m)) } }
-                TimeRow("End", w.end) { m -> Repo.launchUpdate { it.copy(work = it.work.copy(end = m)) } }
-                Spacer(Modifier.height(4.dp))
-                DayChips(w.days) { d -> Repo.launchUpdate { it.copy(work = it.work.copy(days = d)) } }
-                Spacer(Modifier.height(4.dp))
-                SwitchRow("Show on widget", w.showOnWidget, sub = "Hatched band on the 4-hour timeline") { on ->
-                    Repo.launchUpdate { it.copy(work = it.work.copy(showOnWidget = on)) }
-                }
-            }
-        }
+        SpanPanel(SpanKind.WORK, state.work, "Work hours", "Background context on weekdays, never \"now\", never alerts")
         SectionGap()
-
+        SpanPanel(SpanKind.OFFLINE, state.offline, "Offline", "Screens down from this time until you wake up", wakeMinute = spanEndMinute(state, SpanKind.OFFLINE))
+        SectionGap()
+        SpanPanel(SpanKind.SLEEP, state.sleep, "Sleep", "Bedtime to wake-up; offline also ends at wake-up")
+        SectionGap()
         Panel("NAMAZ") {
             SwitchRow("Namaz features", n.enabled, sub = "Timeline blocks + jamat alerts") { on ->
                 Repo.launchUpdate { it.copy(namaz = it.namaz.copy(enabled = on)) }
@@ -123,3 +117,23 @@ fun SettingsScreen(state: AppState) {
     }
 }
 
+@Composable
+private fun SpanPanel(kind: SpanKind, cfg: SpanSettings, title: String, sub: String, wakeMinute: Int? = null) {
+    fun update(f: (SpanSettings) -> SpanSettings) = Repo.launchUpdate { it.withSpan(kind, f(it.span(kind))) }
+    val color = Color(TimelineRenderer.spanColor(kind))
+    Panel(kind.label.uppercase()) {
+        SwitchRow(title, cfg.enabled, sub = sub) { on -> update { it.copy(enabled = on) } }
+        if (!cfg.enabled) return@Panel
+        TimeRow(if (kind == SpanKind.SLEEP) "Bedtime" else "Start", cfg.start) { m -> update { it.copy(start = m) } }
+        if (wakeMinute != null) Mini("// ends at wake-up · ${fmt(wakeMinute)} (set under SLEEP)", color)
+        else TimeRow(if (kind == SpanKind.SLEEP) "Wake up" else "End", cfg.end) { m -> update { it.copy(end = m) } }
+        Spacer(Modifier.height(4.dp))
+        DayChips(cfg.days) { d -> update { it.copy(days = d) } }
+        Spacer(Modifier.height(4.dp))
+        if (kind != SpanKind.WORK) {
+            SwitchRow("Alert", cfg.notify, sub = if (cfg.notify) null else "Notify before it starts") { on -> update { it.copy(notify = on) } }
+            if (cfg.notify) Stepper("Before", cfg.notifyBefore, "m", 5, 0..120) { v -> update { it.copy(notifyBefore = v) } }
+        }
+        SwitchRow("Show on widget", cfg.showOnWidget, sub = "Hatched band on the 4-hour timeline") { on -> update { it.copy(showOnWidget = on) } }
+    }
+}
