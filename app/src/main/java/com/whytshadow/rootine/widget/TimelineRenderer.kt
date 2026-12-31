@@ -13,6 +13,9 @@ import android.text.TextUtils
 import com.whytshadow.rootine.data.AppState
 import com.whytshadow.rootine.domain.EntryKind
 import com.whytshadow.rootine.domain.TimelineEntry
+import com.whytshadow.rootine.domain.fmt
+import com.whytshadow.rootine.domain.fmtRange
+import com.whytshadow.rootine.domain.hourLabel
 import com.whytshadow.rootine.domain.timeline
 import java.time.Duration
 import java.time.LocalDateTime
@@ -32,33 +35,34 @@ object TimelineRenderer {
         val bmp = Bitmap.createBitmap(w.coerceAtLeast(1), h.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val mono = Typeface.MONOSPACE
+        val sp = d * context.resources.configuration.fontScale
         val from = windowStart(now)
         val to = from.plusHours(HOURS)
         val totalMin = HOURS * 60f
-        val gutter = 26 * d
+        val gutter = 36 * d
         fun y(t: LocalDateTime) = (Duration.between(from, t).toMinutes().toFloat() / totalMin * h).coerceIn(0f, h.toFloat())
 
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x2E3794FF; strokeWidth = 1 * d }
         val half = Paint(line).apply { color = 0x143794FF; pathEffect = DashPathEffect(floatArrayOf(3 * d, 3 * d), 0f) }
-        val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF5C7A99.toInt(); textSize = 9 * d; typeface = mono }
+        val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF7F95AD.toInt(); textSize = 11 * sp; typeface = mono }
         for (i in 0 until HOURS) {
             val yy = i * h / HOURS.toFloat()
             c.drawLine(0f, yy, w.toFloat(), yy, line)
-            c.drawText("%02d".format(from.plusHours(i).hour), 2 * d, yy + 10 * d, label)
+            c.drawText(hourLabel(from.plusHours(i).hour), 1 * d, yy + 12 * sp, label)
             val yh = yy + h / HOURS / 2f
             c.drawLine(gutter, yh, w.toFloat(), yh, half)
         }
 
         val entries = timeline(state, from, to)
         val lanes = assignLanes(entries)
-        val title = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11 * d; typeface = mono }
-        val sub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 9 * d; typeface = mono }
+        val title = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 14 * sp; typeface = mono }
+        val sub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11.5f * sp; typeface = mono }
         val fill = Paint(Paint.ANTI_ALIAS_FLAG)
         val bar = Paint(Paint.ANTI_ALIAS_FLAG)
         val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE; strokeWidth = 1.5f * d; maskFilter = BlurMaskFilter(4 * d, BlurMaskFilter.Blur.NORMAL)
         }
-        val minH = 15 * d
+        val minH = 20 * sp
         for (e in entries) {
             val (lane, count) = lanes.getValue(e.id)
             val laneW = (w - gutter - 2 * d) / count
@@ -83,18 +87,18 @@ object TimelineRenderer {
             val avail = r.width() - 8 * d
             c.save()
             c.clipRect(r)
-            val name = if (e.kind == EntryKind.NAMAZ) "${e.title} \u00B7 %02d:%02d".format(e.start.hour, e.start.minute) else e.title
+            val name = if (e.kind == EntryKind.NAMAZ) "${e.title} \u00B7 ${fmt(e.start)}" else e.title
             val t = TextUtils.ellipsize(name, title, avail, TextUtils.TruncateAt.END).toString()
-            c.drawText(t, r.left + 5 * d, r.top + 11.5f * d, title)
-            if (r.height() > 28 * d && e.kind == EntryKind.SCHEDULE) {
-                val span = "%02d:%02d–%02d:%02d".format(e.start.hour, e.start.minute, e.end.hour, e.end.minute)
-                c.drawText(TextUtils.ellipsize(span, sub, avail, TextUtils.TruncateAt.END).toString(), r.left + 5 * d, r.top + 23 * d, sub)
+            c.drawText(t, r.left + 6 * d, r.top + 15 * sp, title)
+            if (r.height() > 34 * sp && e.kind == EntryKind.SCHEDULE) {
+                val span = fmtRange(e.start, e.end)
+                c.drawText(TextUtils.ellipsize(span, sub, avail, TextUtils.TruncateAt.END).toString(), r.left + 6 * d, r.top + 30 * sp, sub)
             }
             c.restore()
         }
 
         if (entries.isEmpty()) {
-            val empty = TextPaint(label).apply { textSize = 10 * d; color = 0xFF5C7A99.toInt() }
+            val empty = TextPaint(label).apply { textSize = 12 * sp }
             c.drawText("// nothing scheduled", gutter + 4 * d, h / 2f, empty)
         }
 
@@ -105,8 +109,8 @@ object TimelineRenderer {
         val nowGlow = Paint(nowPaint).apply { strokeWidth = 3 * d; alpha = 110; maskFilter = BlurMaskFilter(3 * d, BlurMaskFilter.Blur.NORMAL) }
         c.drawLine(gutter - 2 * d, ny, w.toFloat(), ny, nowGlow)
         c.drawLine(gutter - 2 * d, ny, w.toFloat(), ny, nowPaint)
-        val nowLabel = TextPaint(label).apply { color = 0xFFFF8080.toInt(); textSize = 8 * d; isFakeBoldText = true }
-        c.drawText("NOW", 1 * d, (ny + 3 * d).coerceIn(9 * d, h - 2 * d), nowLabel)
+        val nowLabel = TextPaint(label).apply { color = 0xFFFF8080.toInt(); textSize = 10 * sp; isFakeBoldText = true }
+        c.drawText("NOW", 1 * d, (ny + 4 * sp).coerceIn(11 * sp, h - 2 * d), nowLabel)
 
         val scan = Paint().apply { color = 0x09FFFFFF }
         var sy = 0f

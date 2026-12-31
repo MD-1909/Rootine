@@ -22,6 +22,8 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.appWidgetBackground
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.lazy.LazyColumn
@@ -51,6 +53,8 @@ import com.whytshadow.rootine.data.AppState
 import com.whytshadow.rootine.data.Repo
 import com.whytshadow.rootine.data.toggleOccurrence
 import com.whytshadow.rootine.data.toggleReminder
+import com.whytshadow.rootine.domain.fmt
+import com.whytshadow.rootine.domain.fmtRange
 import com.whytshadow.rootine.domain.remindersFor
 import com.whytshadow.rootine.domain.tasksFor
 import com.whytshadow.rootine.notify.AlarmScheduler
@@ -119,7 +123,10 @@ private fun WidgetContent(state: AppState, now: LocalDateTime) {
     val leftW = (size.width - GAP) * 0.57f
     val rightW = size.width - GAP - leftW
     val today = now.toLocalDate()
-    Column(GlanceModifier.fillMaxSize()) {
+    Column(
+        GlanceModifier.fillMaxSize().appWidgetBackground()
+            .cornerRadius(android.R.dimen.system_app_widget_background_radius)
+    ) {
         Row(GlanceModifier.fillMaxWidth().height(topH)) {
             SchedulePanel(state, now, leftW, topH)
             Spacer(GlanceModifier.width(GAP))
@@ -130,24 +137,28 @@ private fun WidgetContent(state: AppState, now: LocalDateTime) {
     }
 }
 
+private val PAD_H = 12.dp
+private val PAD_V = 10.dp
+private val HEADER_H = 28.dp
+
 @Composable
-private fun Panel(width: Dp, height: Dp, content: @Composable () -> Unit) {
+private fun Panel(bg: Int, width: Dp, height: Dp, content: @Composable () -> Unit) {
     Box(
-        GlanceModifier.width(width).height(height).background(ImageProvider(R.drawable.widget_panel)).padding(8.dp)
+        GlanceModifier.width(width).height(height).background(ImageProvider(bg))
+            .padding(horizontal = PAD_H, vertical = PAD_V)
     ) { content() }
 }
 
 @Composable
 private fun Header(title: String, right: String) {
-    Column(GlanceModifier.fillMaxWidth()) {
+    Column(GlanceModifier.fillMaxWidth().height(HEADER_H)) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("> $title", style = mono(10, BLUE))
+            Text("> $title", style = mono(12, BLUE))
             Spacer(GlanceModifier.defaultWeight())
-            Text(right, style = mono(10, Color.White))
+            Text(right, style = mono(12, Color.White))
         }
-        Spacer(GlanceModifier.height(3.dp))
+        Spacer(GlanceModifier.height(4.dp))
         Box(GlanceModifier.fillMaxWidth().height(1.dp).background(Color(0x660E5A96))) {}
-        Spacer(GlanceModifier.height(3.dp))
     }
 }
 
@@ -155,13 +166,12 @@ private fun Header(title: String, right: String) {
 private fun SchedulePanel(state: AppState, now: LocalDateTime, width: Dp, height: Dp) {
     val context = LocalContext.current
     val from = TimelineRenderer.windowStart(now)
-    val hm = DateTimeFormatter.ofPattern("HH:mm")
-    Panel(width, height) {
+    Panel(R.drawable.widget_panel_tl, width, height) {
         Column(GlanceModifier.fillMaxSize()) {
-            Header("SCHEDULE", "${from.format(hm)}–${from.plusHours(TimelineRenderer.HOURS).format(hm)}")
+            Header("SCHEDULE", fmtRange(from, from.plusHours(TimelineRenderer.HOURS)))
             val density = context.resources.displayMetrics.density
-            val imgW = width - 16.dp
-            val imgH = height - 16.dp - 22.dp
+            val imgW = width - PAD_H * 2
+            val imgH = height - PAD_V * 2 - HEADER_H
             val bmp = TimelineRenderer.render(
                 context, state, now, (imgW.value * density).toInt(), (imgH.value * density).toInt(),
             )
@@ -169,7 +179,7 @@ private fun SchedulePanel(state: AppState, now: LocalDateTime, width: Dp, height
                 provider = ImageProvider(bmp),
                 contentDescription = "Schedule",
                 contentScale = ContentScale.FillBounds,
-                modifier = GlanceModifier.width(imgW).height(imgH).clickable(actionStartActivity<MainActivity>()),
+                modifier = GlanceModifier.fillMaxWidth().defaultWeight().clickable(actionStartActivity<MainActivity>()),
             )
         }
     }
@@ -179,19 +189,18 @@ private val KEY = ActionParameters.Key<String>("key")
 
 @Composable
 private fun CheckRow(done: Boolean, text: String, tag: String?, action: androidx.glance.action.Action) {
-    Row(GlanceModifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(GlanceModifier.size(30.dp).clickable(action), contentAlignment = Alignment.Center) {
+    Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(GlanceModifier.size(36.dp).clickable(action), contentAlignment = Alignment.CenterStart) {
             Image(
                 provider = ImageProvider(if (done) R.drawable.ic_root_check else R.drawable.ic_root_box),
                 contentDescription = if (done) "Mark not done" else "Mark done",
                 colorFilter = ColorFilter.tint(ColorProvider(BLUE)),
-                modifier = GlanceModifier.size(17.dp),
+                modifier = GlanceModifier.size(21.dp),
             )
         }
-        Spacer(GlanceModifier.width(4.dp))
         Column(GlanceModifier.defaultWeight()) {
-            Text(text, style = mono(12, if (done) DIM else TEXT, strike = done), maxLines = 2)
-            if (tag != null) Text(tag, style = mono(9, WARN))
+            Text(text, style = mono(15, if (done) DIM else TEXT, strike = done), maxLines = 2)
+            if (tag != null) Text(tag, style = mono(11, WARN))
         }
     }
 }
@@ -199,10 +208,10 @@ private fun CheckRow(done: Boolean, text: String, tag: String?, action: androidx
 @Composable
 private fun TasksPanel(state: AppState, today: LocalDate, width: Dp, height: Dp) {
     val tasks = tasksFor(state, today).sortedBy { it.done }
-    Panel(width, height) {
+    Panel(R.drawable.widget_panel_tr, width, height) {
         Column(GlanceModifier.fillMaxSize()) {
             Header("TASKS", "${tasks.count { it.done }}/${tasks.size}")
-            if (tasks.isEmpty()) Text("// all clear", style = mono(10, DIM))
+            if (tasks.isEmpty()) Text("// all clear", style = mono(12, DIM))
             LazyColumn(GlanceModifier.fillMaxSize()) {
                 items(tasks, itemId = { it.key.hashCode().toLong() }) { o ->
                     val tag = o.movedFrom?.let { "◂" + it.dayOfWeek.getDisplayName(JTextStyle.SHORT, Locale.ENGLISH).uppercase() }
@@ -217,33 +226,34 @@ private fun TasksPanel(state: AppState, today: LocalDate, width: Dp, height: Dp)
 private fun RemindersPanel(state: AppState, today: LocalDate, width: Dp, height: Dp) {
     val items = remindersFor(state, today)
     val zone = ZoneId.systemDefault()
-    Panel(width, height) {
+    Panel(R.drawable.widget_panel_bottom, width, height) {
         Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
             Column(GlanceModifier.fillMaxSize()) {
                 Header("REMINDERS", "${items.count { it.doneDay == null }}")
-                if (items.isEmpty()) Text("// tap + to add", style = mono(10, DIM))
+                if (items.isEmpty()) Text("// tap + to add", style = mono(12, DIM))
                 LazyColumn(GlanceModifier.fillMaxSize()) {
                     items(items, itemId = { it.id.hashCode().toLong() }) { r ->
                         val tag = r.remindAt?.let {
                             val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(it), zone)
-                            val p = if (t.toLocalDate() == today) "HH:mm" else "dd MMM HH:mm"
-                            "⏰ " + t.format(DateTimeFormatter.ofPattern(p))
+                            val day = if (t.toLocalDate() == today) "" else t.format(DateTimeFormatter.ofPattern("dd MMM ", Locale.ENGLISH))
+                            "⏰ $day${fmt(t)}"
                         }
                         CheckRow(r.doneDay != null, r.title, tag, actionRunCallback<ToggleReminderAction>(actionParametersOf(KEY to r.id)))
                     }
                 }
             }
-            Box(
-                GlanceModifier.size(38.dp).background(ImageProvider(R.drawable.widget_add_bg))
-                    .clickable(actionStartActivity<QuickAddActivity>()),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("+", style = mono(22, BLUE))
+            Box(GlanceModifier.padding(end = 4.dp, bottom = 4.dp)) {
+                Box(
+                    GlanceModifier.size(44.dp).background(ImageProvider(R.drawable.widget_add_bg))
+                        .clickable(actionStartActivity<QuickAddActivity>()),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("+", style = mono(26, BLUE))
+                }
             }
         }
     }
 }
-
 class ToggleTaskAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         Repo.init(context)

@@ -46,7 +46,24 @@ data class AlarmEvent(
 
 fun LocalDate.at(minute: Int): LocalDateTime = atTime(LocalTime.of(minute / 60, minute % 60))
 
-fun fmt(minute: Int) = "%02d:%02d".format(minute / 60, minute % 60)
+private fun h12(hour: Int) = if (hour % 12 == 0) 12 else hour % 12
+private fun ampm(hour: Int) = if (hour < 12) "AM" else "PM"
+
+/** 12-hour clock, e.g. "4:30 PM". */
+fun fmt(minute: Int) = fmt(minute / 60, minute % 60)
+fun fmt(hour: Int, minute: Int) = "${h12(hour)}:%02d ${ampm(hour)}".format(minute)
+fun fmt(t: LocalDateTime) = fmt(t.hour, t.minute)
+
+/** "2:30–4:15 PM", or "11:30 PM–6:00 AM" when the halves differ. */
+fun fmtRange(startMin: Int, endMin: Int): String {
+    val (sh, eh) = startMin / 60 to endMin / 60
+    return if (ampm(sh) == ampm(eh)) "${h12(sh)}:%02d–${fmt(endMin)}".format(startMin % 60)
+    else "${fmt(startMin)}–${fmt(endMin)}"
+}
+fun fmtRange(a: LocalDateTime, b: LocalDateTime) = fmtRange(a.hour * 60 + a.minute, b.hour * 60 + b.minute)
+
+/** Compact hour label for the timeline gutter, e.g. "3PM". */
+fun hourLabel(hour: Int) = "${h12(hour)}${ampm(hour)}"
 
 fun prayersFor(state: AppState, day: LocalDate): List<Pair<Prayer, Int>> {
     val n = state.namaz
@@ -128,8 +145,8 @@ fun events(state: AppState, afterMillis: Long, untilMillis: Long, zone: ZoneId):
         }
         for (s in state.schedule.filter { it.notify }) {
             val at = millis(day.at(s.start).minusMinutes(s.notifyBefore.toLong()))
-            val text = if (s.notifyBefore == 0) "Starting now · ${fmt(s.start)}–${fmt(s.end)}"
-            else "In ${s.notifyBefore} min · ${fmt(s.start)}–${fmt(s.end)}"
+            val text = if (s.notifyBefore == 0) "Starting now · ${fmtRange(s.start, s.end)}"
+            else "In ${s.notifyBefore} min · ${fmtRange(s.start, s.end)}"
             out += AlarmEvent("sched:${s.id}:$day", at, EventKind.SCHEDULE, s.title, text, s.id)
         }
         if (state.review.enabled) {

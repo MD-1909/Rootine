@@ -166,24 +166,11 @@ fun AddButton(onClick: () -> Unit) {
 
 @Composable
 fun Logo(height: Dp = 28.dp) {
-    val h = height
-    Row(verticalAlignment = Alignment.Bottom) {
-        Box(Modifier.height(h).width(h * 2.2f)) {
-            Canvas(Modifier.matchParentSize()) {
-                val s = size.height / 44f
-                val p = Path().apply {
-                    moveTo(2 * s, 25 * s); lineTo(8 * s, 22 * s); lineTo(15 * s, 40 * s)
-                    lineTo(24 * s, 3 * s); lineTo(size.width - 1 * s, 3 * s)
-                }
-                drawPath(p, Pda.Blue, style = Stroke(3.4f * s, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            Text(
-                "ine", color = Color.White, fontFamily = Mono, fontWeight = FontWeight.Bold,
-                fontSize = (h.value * 0.62f).sp,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = h * 0.12f),
-            )
-        }
-    }
+    androidx.compose.foundation.Image(
+        painterResource(R.drawable.logo_rootine),
+        contentDescription = "Rootine",
+        modifier = Modifier.height(height).width(height * (100f / 56f)),
+    )
 }
 
 @Composable
@@ -238,7 +225,7 @@ private fun StepBtn(t: String, onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimeDialog(minute: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
-    val state = rememberTimePickerState(minute / 60, minute % 60, is24Hour = true)
+    val state = rememberTimePickerState(minute / 60, minute % 60, is24Hour = false)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF0A1220),
@@ -328,4 +315,4 @@ fun daysLabel(days: Set<Int>): String = when {
 
 @Composable
 fun Mini(text: String, color: Color = Pda.Dim) =
-    Text(text, color = color, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(text, color = color, style = MaterialTheme.typography.labelSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)

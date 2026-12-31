@@ -105,7 +105,7 @@ private fun TabBar(selected: Int, onSelect: (Int) -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(Color(0xFF070B11)).padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        listOf("TODAY", "ROUTINE", "CONFIG").forEachIndexed { i, label ->
+        listOf("TODAY", "ROUTINE", "SETTINGS").forEachIndexed { i, label ->
             val on = i == selected
             Box(
                 Modifier.weight(1f).padding(horizontal = 4.dp)

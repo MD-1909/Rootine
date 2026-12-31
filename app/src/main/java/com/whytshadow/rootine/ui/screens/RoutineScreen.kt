@@ -27,7 +27,7 @@ import com.whytshadow.rootine.data.AppState
 import com.whytshadow.rootine.data.Repo
 import com.whytshadow.rootine.data.ScheduleItem
 import com.whytshadow.rootine.data.WeeklyTask
-import com.whytshadow.rootine.domain.fmt
+import com.whytshadow.rootine.domain.fmtRange
 import com.whytshadow.rootine.ui.AddButton
 import com.whytshadow.rootine.ui.DayChips
 import com.whytshadow.rootine.ui.Mini
@@ -54,7 +54,7 @@ fun RoutineScreen(state: AppState) {
         Panel("DAILY SCHEDULE", action = {
             AddButton { editSchedule = ScheduleItem(Repo.newId(), "", 9 * 60, 10 * 60) }
         }) {
-            if (state.namaz.enabled) Mini("// namaz blocks are added automatically — see CONFIG", Pda.Teal)
+            if (state.namaz.enabled) Mini("// namaz blocks are added automatically · configurable in settings", Pda.Teal)
             if (state.schedule.isEmpty()) Mini("// tap + to add a fixed daily time block")
             state.schedule.sortedBy { it.start }.forEach { s ->
                 Row(
@@ -63,7 +63,7 @@ fun RoutineScreen(state: AppState) {
                 ) {
                     Spacer(Modifier.width(2.dp).height(28.dp).background(Pda.Blue))
                     Spacer(Modifier.width(8.dp))
-                    Text("${fmt(s.start)}–${fmt(s.end)}", color = Pda.Blue, style = MaterialTheme.typography.bodyMedium)
+                    Text(fmtRange(s.start, s.end), color = Pda.Blue, style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.width(10.dp))
                     Text(s.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     if (s.notify) Mini(if (s.notifyBefore == 0) "🔔 on time" else "🔔 -${s.notifyBefore}m", Pda.Blue)

@@ -39,6 +39,8 @@ import com.whytshadow.rootine.data.toggleOccurrence
 import com.whytshadow.rootine.data.toggleReminder
 import com.whytshadow.rootine.domain.EntryKind
 import com.whytshadow.rootine.domain.TaskOccurrence
+import com.whytshadow.rootine.domain.fmt
+import com.whytshadow.rootine.domain.fmtRange
 import com.whytshadow.rootine.domain.remindersFor
 import com.whytshadow.rootine.domain.tasksFor
 import com.whytshadow.rootine.domain.timeline
@@ -64,7 +66,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
 fun rememberNow(): LocalDateTime {
@@ -93,10 +94,14 @@ fun TodayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () ->
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Logo(30.dp)
+            Logo(34.dp)
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text(now.format(HM), style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(fmt(now).substringBefore(' '), style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                    Text(" " + fmt(now).substringAfter(' '), style = MaterialTheme.typography.labelLarge, color = Pda.Blue,
+                        modifier = Modifier.padding(bottom = 3.dp))
+                }
                 Mini(now.format(DateTimeFormatter.ofPattern("EEE dd MMM yyyy", Locale.ENGLISH)).uppercase(), Pda.Blue)
             }
         }
@@ -124,18 +129,16 @@ fun TodayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () ->
                         .background(if (active) accent.copy(alpha = 0.16f) else Color.Transparent),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.width(2.dp).height(30.dp).background(accent.copy(alpha = if (past) 0.35f else 1f)))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "${e.start.format(HM)}${if (e.kind == EntryKind.SCHEDULE) "–" + e.end.format(HM) else "      "}",
-                        color = if (past) Pda.Dim else accent, style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Box(Modifier.width(2.dp).height(38.dp).background(accent.copy(alpha = if (past) 0.35f else 1f)))
                     Spacer(Modifier.width(10.dp))
-                    Text(
-                        e.title, modifier = Modifier.weight(1f),
-                        color = if (past) Pda.Dim else Pda.Text, style = MaterialTheme.typography.bodyLarge,
-                    )
-                    if (active) Text("◀ NOW", color = Pda.Red, style = MaterialTheme.typography.labelSmall)
+                    Column(Modifier.weight(1f).padding(vertical = 3.dp)) {
+                        Text(e.title, color = if (past) Pda.Dim else Pda.Text, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            if (e.kind == EntryKind.SCHEDULE) fmtRange(e.start, e.end) else "Jamat ${fmt(e.start)}",
+                            color = if (past) Pda.Dim else accent, style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                    if (active) Text("◀ NOW ", color = Pda.Red, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -182,7 +185,7 @@ fun TodayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () ->
 fun reminderTag(r: Reminder, today: LocalDate): String? {
     val at = r.remindAt?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault()) }
     val since = if (r.doneDay == null && r.createdDay < today.toEpochDay()) "carried over" else null
-    val time = at?.let { "⏰ " + it.format(DateTimeFormatter.ofPattern(if (it.toLocalDate() == today) "HH:mm" else "dd MMM HH:mm")) }
+    val time = at?.let { "⏰ " + (if (it.toLocalDate() == today) "" else it.format(DateTimeFormatter.ofPattern("dd MMM ", Locale.ENGLISH))) + fmt(it) }
     return listOfNotNull(time, since).joinToString(" · ").ifEmpty { null }
 }
 

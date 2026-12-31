@@ -46,7 +46,7 @@ fun SettingsScreen(state: AppState) {
     val n = state.namaz
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        Text("CONFIG", style = MaterialTheme.typography.titleLarge, color = Pda.Blue)
+        Text("SETTINGS", style = MaterialTheme.typography.titleLarge, color = Pda.Blue)
         Mini("// system parameters")
         SectionGap()
 

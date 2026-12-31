@@ -49,6 +49,14 @@ class DayPlanTest {
     }
 
     @Test
+    fun twelveHourFormatting() {
+        assertEquals("12:00 AM", fmt(0))
+        assertEquals("12:05 PM", fmt(12 * 60 + 5))
+        assertEquals("2:30–4:15 PM", fmtRange(14 * 60 + 30, 16 * 60 + 15))
+        assertEquals("11:30 PM–6:00 AM", fmtRange(23 * 60 + 30, 6 * 60))
+    }
+
+    @Test
     fun namazEventFiresLeadMinutesBeforeJamat() {
         val s = AppState(namaz = NamazSettings(leadMinutes = 15))
         val zone = ZoneOffset.UTC
