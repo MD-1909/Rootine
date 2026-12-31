@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.drawBehind
@@ -144,8 +142,12 @@ fun DayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () -> U
         // The views are pages: they follow the finger and the tab highlight glides with the drag.
         // NOW·NEXT only exists for today.
         val views = if (isToday) DayView.entries else DayView.entries - DayView.NOW_NEXT
-        key(isToday) {
-            val pager = rememberPagerState(initialPage = views.indexOf(state.dayView).coerceAtLeast(0)) { views.size }
+        run {
+            // A fresh pager state per today/other-day (page counts differ), without a key() group: recreating the
+            // whole subtree left the panels below drawn stale.
+            val pager = remember(isToday) {
+                PagerState(currentPage = views.indexOf(state.dayView).coerceAtLeast(0)) { views.size }
+            }
             val scope = rememberCoroutineScope()
             LaunchedEffect(pager) {
                 // Remember the settled view; the initial page is skipped so browsing other days keeps NOW·NEXT for today.
