@@ -82,11 +82,11 @@ fun SettingsScreen(state: AppState) {
         }
         SectionGap()
 
-        SpanPanel(SpanKind.WORK, state.work, "Work hours", "Background context on weekdays, never \"now\", never alerts")
+        SpanPanel(SpanKind.SLEEP, state.sleep, "Sleep", "Bedtime to wake-up; offline also ends at wake-up")
         SectionGap()
         SpanPanel(SpanKind.OFFLINE, state.offline, "Offline", "Screens down from this time until you wake up", wakeMinute = spanEndMinute(state, SpanKind.OFFLINE))
         SectionGap()
-        SpanPanel(SpanKind.SLEEP, state.sleep, "Sleep", "Bedtime to wake-up; offline also ends at wake-up")
+        SpanPanel(SpanKind.WORK, state.work, "Work hours", "Background context on weekdays, never \"now\", never alerts")
         SectionGap()
         Panel("NAMAZ") {
             SwitchRow("Namaz features", n.enabled, sub = "Timeline blocks + jamat alerts") { on ->
@@ -125,7 +125,7 @@ private fun SpanPanel(kind: SpanKind, cfg: SpanSettings, title: String, sub: Str
         SwitchRow(title, cfg.enabled, sub = sub) { on -> update { it.copy(enabled = on) } }
         if (!cfg.enabled) return@Panel
         TimeRow(if (kind == SpanKind.SLEEP) "Bedtime" else "Start", cfg.start) { m -> update { it.copy(start = m) } }
-        if (wakeMinute != null) Mini("// ends at wake-up · ${fmt(wakeMinute)} (set under SLEEP)", color)
+        if (wakeMinute != null) Mini("// ends at wake-up · ${fmt(wakeMinute)} (set in SLEEP above)", color)
         else TimeRow(if (kind == SpanKind.SLEEP) "Wake up" else "End", cfg.end) { m -> update { it.copy(end = m) } }
         Spacer(Modifier.height(4.dp))
         DayChips(cfg.days) { d -> update { it.copy(days = d) } }

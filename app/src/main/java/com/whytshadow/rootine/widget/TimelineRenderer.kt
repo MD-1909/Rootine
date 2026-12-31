@@ -85,7 +85,12 @@ object TimelineRenderer {
         val sp = d * context.resources.configuration.fontScale
         val to = from.plusHours(hours)
         val totalMin = hours * 60f
-        val gutter = 42 * d
+        val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF7F95AD.toInt(); textSize = 11 * sp; typeface = mono }
+        // Gutter layout, measured so the band strips never touch the widest hour label ("12AM").
+        val stripW = 3 * d
+        val stripStep = 4.5f * d
+        val stripsStart = 1 * d + label.measureText("12AM") + 5 * d
+        val gutter = stripsStart + SpanKind.entries.size * stripStep + 3 * d
         val nowInRange = !now.isBefore(from) && now.isBefore(to)
         fun y(t: LocalDateTime) = (Duration.between(from, t).toMinutes().toFloat() / totalMin * h).coerceIn(0f, h.toFloat())
 
@@ -95,13 +100,13 @@ object TimelineRenderer {
         for (s in spans(state, from, to, spanKinds)) {
             val color = spanColor(s.kind)
             val top = y(s.start); val bottom = y(s.end)
-            val x0 = gutter - 14 * d + s.kind.ordinal * 4.5f * d
+            val x0 = stripsStart + s.kind.ordinal * stripStep
             c.drawRect(x0, top, w.toFloat(), bottom, Paint().apply { this.color = withAlpha(color, 0x0E) })
             val hatch = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = withAlpha(color, 0xB0); strokeWidth = 1.2f * d }
             c.save()
-            c.clipRect(x0, top, x0 + 3 * d, bottom)
+            c.clipRect(x0, top, x0 + stripW, bottom)
             var k = top - 10 * d
-            while (k < bottom) { c.drawLine(x0, k + 4 * d, x0 + 3 * d, k, hatch); k += 3.5f * d }
+            while (k < bottom) { c.drawLine(x0, k + 4 * d, x0 + stripW, k, hatch); k += 3.5f * d }
             c.restore()
             if (!s.start.isBefore(from)) {
                 spanLabel.color = withAlpha(color, 0xDD)
@@ -111,7 +116,6 @@ object TimelineRenderer {
         }
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x2E3794FF; strokeWidth = 1 * d }
         val half = Paint(line).apply { color = 0x143794FF; pathEffect = DashPathEffect(floatArrayOf(3 * d, 3 * d), 0f) }
-        val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF7F95AD.toInt(); textSize = 11 * sp; typeface = mono }
         val ny = if (nowInRange) y(now) else -1000f
         for (i in 0 until hours) {
             val yy = i * h / hours.toFloat()
