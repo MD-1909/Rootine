@@ -105,7 +105,7 @@ private fun TabBar(selected: Int, onSelect: (Int) -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(Color(0xFF070B11)).padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        listOf("~/ROOT", "BLUEPRINT", "SETTINGS").forEachIndexed { i, label ->
+        listOf("~/root/ine", "BLUEPRINT", "SETTINGS").forEachIndexed { i, label ->
             val on = i == selected
             Box(
                 Modifier.weight(1f).padding(horizontal = 4.dp)
@@ -118,7 +118,7 @@ private fun TabBar(selected: Int, onSelect: (Int) -> Unit) {
                 Text(
                     if (on) "[$label]" else label,
                     color = if (on) Pda.Blue else Pda.Dim,
-                    style = MaterialTheme.typography.labelLarge, letterSpacing = 1.5.sp,
+                    style = MaterialTheme.typography.labelLarge, letterSpacing = 1.5.sp, maxLines = 1, softWrap = false,
                 )
             }
         }
