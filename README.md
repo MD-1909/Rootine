@@ -15,11 +15,11 @@
 
 ---
 
-Rootine keeps three kinds of things in front of you so nothing slips:
+Rootine keeps three kinds of things in front of you so nothing slips, with work, offline and sleep time shown in the background for context:
 
 | | What it is | Examples |
 |---|---|---|
-| **Schedule** | Fixed daily time blocks. Read-only on the widget. | Work, exercise, sleep, namaz |
+| **Schedule** | Fixed daily time blocks. Read-only on the widget. | Exercise, meals, reading, namaz |
 | **Tasks** | Untimed tasks that repeat on chosen weekdays. | A chore every Wednesday, something every day |
 | **Reminders** | One-off items for today, with an optional alert. | A delivery, an errand, a call to make |
 
@@ -35,7 +35,7 @@ Tasks and reminders are struck off with a **√** root-shaped check and a blue s
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/waterfall.png" width="250"><br><sub>~/root/ine · Waterfall</sub></td>
-    <td align="center"><img src="docs/screenshots/routine.png" width="250"><br><sub>~/root/ine · List with work hours</sub></td>
+    <td align="center"><img src="docs/screenshots/routine.png" width="250"><br><sub>~/root/ine · List with span markers</sub></td>
     <td align="center"><img src="docs/screenshots/blueprint.png" width="250"><br><sub>Blueprint</sub></td>
   </tr>
   <tr>
@@ -53,8 +53,8 @@ The app is designed to be used mostly through a full-page widget with three pane
 - **Reminders (bottom)** — today's one-off items plus a **+** button that opens a quick-add pop-up directly over the home screen.
 
 ### ~/root/ine (the day view)
-- Browse past and upcoming days with **◀ ▶**; tap the date to jump back to today.
-- Four day views, switched with the tabs or by swiping sideways on the schedule: **List**, **Waterfall** (full-day timeline like the widget), **Now·Next** (current block with progress plus countdowns) and **Log** (the day as a terminal printout).
+- Browse past and upcoming days with **◀ ▶**; the day shows as a path (~/root/ine/today, ~/root/ine/2027-01-03) and tapping it jumps back to today.
+- Four day views, switched with the tabs or by swiping sideways on the schedule (the view follows your finger and the tab highlight slides along): **List**, **Waterfall** (full-day timeline like the widget), **Now·Next** (current block with progress plus countdowns) and **Log** (the day as a terminal printout).
 - **Blueprint** is where you define the daily time blocks and weekly tasks that every day is built from.
 
 ### Work, Offline and Sleep (optional)
@@ -101,6 +101,8 @@ Gradle picks the JDK through `gradle/gradle-daemon-jvm.properties`, so your shel
 org.gradle.java.installations.paths=/path/to/jdk-21
 ```
 
+Local builds take their version from the latest git tag, so they install over a published release without losing data.
+
 After installing, open the app once (it asks for notification permission), then use **Pin widget** in the app or add the widget from your launcher. On Samsung and other aggressive battery managers, set Rootine's battery use to *Unrestricted* so alarms fire on time. The Settings screen shows the status of each permission.
 
 ### Releases
@@ -134,7 +136,7 @@ app/src/main/java/com/whytshadow/rootine/
 └── ui/        Compose screens (~/root/ine day views, Blueprint, Settings), quick-add pop-up
 ```
 
-Early style explorations for the widget are in [`docs/design`](docs/design).
+Design mockups (widget styles, day views, swipe indicators) are in [`docs/design`](docs/design).
 
 ## License
 
