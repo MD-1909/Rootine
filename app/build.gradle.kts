@@ -13,8 +13,11 @@ val keystoreProps = Properties().apply {
 }
 val hasReleaseKey = keystoreProps.getProperty("storeFile") != null
 
-// Release builds pass -PappVersion=1.2.3; versionCode is derived so newer versions always install over older.
-val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "0.1.0"
+// Release builds pass -PappVersion=1.2.3. Local builds default to the latest git tag so they install over releases.
+val latestTag = runCatching {
+    providers.exec { commandLine("git", "describe", "--tags", "--abbrev=0") }.standardOutput.asText.get().trim()
+}.getOrNull()?.takeIf { it.isNotEmpty() }
+val appVersion = ((findProperty("appVersion") as String?) ?: latestTag)?.removePrefix("v") ?: "0.1.0"
 val appVersionCode = appVersion.split('.', '-').take(3).map { it.toIntOrNull() ?: 0 }
     .let { (it + listOf(0, 0, 0)).take(3) }.let { (maj, min, patch) -> maj * 10000 + min * 100 + patch }
     .coerceAtLeast(1)

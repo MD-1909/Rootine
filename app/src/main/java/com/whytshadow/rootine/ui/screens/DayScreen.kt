@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +22,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.whytshadow.rootine.data.AppState
+import com.whytshadow.rootine.data.DayView
 import com.whytshadow.rootine.data.Reminder
 import com.whytshadow.rootine.data.Repo
 import com.whytshadow.rootine.data.addReminder
@@ -41,7 +45,7 @@ import com.whytshadow.rootine.domain.EntryKind
 import com.whytshadow.rootine.domain.TaskOccurrence
 import com.whytshadow.rootine.domain.fmt
 import com.whytshadow.rootine.domain.fmtRange
-import com.whytshadow.rootine.domain.remindersFor
+import com.whytshadow.rootine.domain.remindersOn
 import com.whytshadow.rootine.domain.tasksFor
 import com.whytshadow.rootine.domain.timeline
 import com.whytshadow.rootine.domain.undoneTasks
@@ -83,10 +87,12 @@ fun movedTag(o: TaskOccurrence) =
     o.movedFrom?.let { "◂ moved from " + it.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).uppercase() }
 
 @Composable
-fun TodayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () -> Unit, onOpenReview: () -> Unit) {
+fun DayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () -> Unit, onOpenReview: () -> Unit) {
     val now = rememberNow()
     val today = now.toLocalDate()
     val context = LocalContext.current
+    var dayOffset by rememberSaveable { mutableIntStateOf(0) }
+    val date = today.plusDays(dayOffset.toLong())
     var editing by remember { mutableStateOf<Reminder?>(null) }
     var adding by remember { mutableStateOf(false) }
     val undone = undoneTasks(state, today)
@@ -116,46 +122,47 @@ fun TodayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () ->
             SectionGap()
         }
 
-        val start = today.atStartOfDay()
-        val entries = timeline(state, start, start.plusDays(1))
-        Panel("SCHEDULE", right = "${entries.size} blocks") {
-            if (entries.isEmpty()) Mini("// add daily blocks in ROUTINE")
-            entries.forEach { e ->
-                val active = !now.isBefore(e.start) && now.isBefore(e.end)
-                val past = !e.end.isAfter(now)
-                val accent = if (e.kind == EntryKind.NAMAZ) Pda.Teal else Pda.Blue
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 2.dp)
-                        .background(if (active) accent.copy(alpha = 0.16f) else Color.Transparent),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.width(2.dp).height(38.dp).background(accent.copy(alpha = if (past) 0.35f else 1f)))
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f).padding(vertical = 3.dp)) {
-                        Text(e.title, color = if (past) Pda.Dim else Pda.Text, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            if (e.kind == EntryKind.SCHEDULE) fmtRange(e.start, e.end) else "Jamat ${fmt(e.start)}",
-                            color = if (past) Pda.Dim else accent, style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                    if (active) Text("◀ NOW ", color = Pda.Red, style = MaterialTheme.typography.labelSmall)
-                }
+        DayNav(date, dayOffset, onShift = { dayOffset += it }, onToday = { dayOffset = 0 })
+        Spacer(Modifier.height(8.dp))
+        ViewSwitch(state.dayView) { v -> Repo.launchUpdate { it.copy(dayView = v) } }
+        Spacer(Modifier.height(8.dp))
+
+        val isToday = dayOffset == 0
+        val entryCount = timeline(state, date.atStartOfDay(), date.plusDays(1).atStartOfDay()).size
+        val view = if (state.dayView == DayView.NOW_NEXT && !isToday) DayView.LIST else state.dayView
+        Panel(if (view == DayView.NOW_NEXT) "NOW" else if (view == DayView.LOG) "LOG" else "SCHEDULE", right = "$entryCount blocks") {
+            if (state.dayView == DayView.NOW_NEXT && !isToday) Mini("// NOW·NEXT is for today; showing the list", Pda.Dim)
+            when (view) {
+                DayView.LIST -> ListView(state, date, now)
+                DayView.WATERFALL -> WaterfallView(state, date, now)
+                DayView.NOW_NEXT -> NowNextView(state, now)
+                DayView.LOG -> LogView(state, date, now)
             }
         }
         SectionGap()
 
-        val tasks = tasksFor(state, today).sortedBy { it.done }
+        val tasks = tasksFor(state, date).sortedBy { it.done }
         Panel("TASKS", right = "${tasks.count { it.done }}/${tasks.size}") {
-            if (tasks.isEmpty()) Mini("// nothing due today")
+            if (tasks.isEmpty()) Mini(if (isToday) "// nothing due today" else "// nothing due this day")
             tasks.forEach { o ->
                 CheckItem(o.done, o.task.title, movedTag(o), onToggle = { Repo.launchUpdate { it.toggleOccurrence(o.key) } })
             }
         }
         SectionGap()
 
-        val reminders = remindersFor(state, today)
-        Panel("REMINDERS", right = "${reminders.count { it.doneDay == null }} ", action = { AddButton { adding = true } }) {
-            if (reminders.isEmpty()) Mini("// tap + to add something for today")
+        val reminders = remindersOn(state, date, today, ZoneId.systemDefault())
+        val canAdd = !date.isBefore(today)
+        Panel(
+            "REMINDERS", right = "${reminders.count { it.doneDay == null }} ",
+            action = if (canAdd) ({ AddButton { adding = true } }) else null,
+        ) {
+            if (reminders.isEmpty()) Mini(
+                when {
+                    isToday -> "// tap + to add something for today"
+                    date.isBefore(today) -> "// nothing struck off this day"
+                    else -> "// tap + to add a reminder for this day"
+                }
+            )
             reminders.forEach { r ->
                 CheckItem(
                     r.doneDay != null, r.title, reminderTag(r, today),
@@ -169,7 +176,7 @@ fun TodayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () ->
 
     if (adding) ReminderDialog(null, { adding = false }, { t, at ->
         Repo.launchUpdate { it.addReminder(t, at, LocalDate.now()) }; adding = false
-    }, null)
+    }, null, defaultDate = if (dayOffset > 0) date else null)
     editing?.let { r ->
         ReminderDialog(r, { editing = null }, { t, at ->
             Repo.launchUpdate { s -> s.copy(reminders = s.reminders.map { if (it.id == r.id) it.copy(title = t, remindAt = at) else it }) }
@@ -182,6 +189,46 @@ fun TodayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () ->
     if (reviewRequested) ReviewDialog(state, today, onReviewClosed)
 }
 
+@Composable
+private fun DayNav(date: LocalDate, offset: Int, onShift: (Int) -> Unit, onToday: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        NavArrow("◀") { onShift(-1) }
+        Column(Modifier.weight(1f).clickable(enabled = offset != 0, onClick = onToday), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                date.format(DateTimeFormatter.ofPattern("EEE dd MMM", Locale.ENGLISH)).uppercase(),
+                color = Color.White, style = MaterialTheme.typography.titleMedium,
+            )
+            val rel = when (offset) {
+                0 -> "TODAY"; -1 -> "YESTERDAY"; 1 -> "TOMORROW"
+                else -> if (offset > 0) "IN $offset DAYS" else "${-offset} DAYS AGO"
+            }
+            Mini(if (offset == 0) rel else "$rel · tap for today", if (offset == 0) Pda.Blue else Pda.Warn)
+        }
+        NavArrow("▶") { onShift(1) }
+    }
+}
+
+@Composable
+private fun NavArrow(text: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(40.dp).border(1.dp, Pda.Border, RoundedCornerShape(3.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = Pda.Blue) }
+}
+
+@Composable
+private fun ViewSwitch(selected: DayView, onSelect: (DayView) -> Unit) {
+    Row(Modifier.fillMaxWidth().border(1.dp, Pda.Border, RoundedCornerShape(3.dp))) {
+        DayView.entries.forEach { v ->
+            val on = v == selected
+            Box(
+                Modifier.weight(1f).background(if (on) Color(0xFF0B2A47) else Color.Transparent)
+                    .clickable { onSelect(v) }.padding(vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(v.label, color = if (on) Pda.Blue else Pda.Dim, style = MaterialTheme.typography.labelSmall, maxLines = 1) }
+        }
+    }
+}
 fun reminderTag(r: Reminder, today: LocalDate): String? {
     val at = r.remindAt?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault()) }
     val since = if (r.doneDay == null && r.createdDay < today.toEpochDay()) "carried over" else null

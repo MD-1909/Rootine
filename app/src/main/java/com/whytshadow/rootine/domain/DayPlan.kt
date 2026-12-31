@@ -99,6 +99,23 @@ fun timeline(state: AppState, from: LocalDateTime, to: LocalDateTime): List<Time
     return out.filter { it.end.isAfter(from) && it.start.isBefore(to) }.sortedBy { it.start }
 }
 
+/** Work-hour spans overlapping [from, to); a span crossing midnight belongs to the day it starts on. */
+fun workSpans(state: AppState, from: LocalDateTime, to: LocalDateTime): List<Pair<LocalDateTime, LocalDateTime>> {
+    val w = state.work
+    if (!w.enabled || w.start == w.end) return emptyList()
+    val out = mutableListOf<Pair<LocalDateTime, LocalDateTime>>()
+    var day = from.toLocalDate().minusDays(1)
+    while (!day.isAfter(to.toLocalDate())) {
+        if (day.dayOfWeek.value in w.days) {
+            val s = day.at(w.start)
+            val e = day.at(w.end).let { if (!it.isAfter(s)) it.plusDays(1) else it }
+            if (e.isAfter(from) && s.isBefore(to)) out += s to e
+        }
+        day = day.plusDays(1)
+    }
+    return out
+}
+
 fun tasksFor(state: AppState, day: LocalDate): List<TaskOccurrence> {
     val epoch = day.toEpochDay()
     val movedAway = state.deferrals.filter { it.originDay == epoch }.map { it.taskId }.toSet()
@@ -121,6 +138,18 @@ fun remindersFor(state: AppState, day: LocalDate): List<Reminder> {
 }
 
 fun undoneTasks(state: AppState, day: LocalDate) = tasksFor(state, day).filter { !it.done }
+
+/**
+ * Reminders shown when browsing [day]: today uses the normal carry-over list, past days show what was
+ * struck off that day, and future days show open reminders with an alert on that day.
+ */
+fun remindersOn(state: AppState, day: LocalDate, today: LocalDate, zone: ZoneId): List<Reminder> = when {
+    day == today -> remindersFor(state, day)
+    day.isBefore(today) -> state.reminders.filter { it.doneDay == day.toEpochDay() }
+    else -> state.reminders.filter {
+        it.doneDay == null && it.remindAt != null && Instant.ofEpochMilli(it.remindAt).atZone(zone).toLocalDate() == day
+    }.sortedBy { it.remindAt }
+}
 
 /** Moves an occurrence to the following day; re-deferring updates the existing record. */
 fun AppState.defer(occ: TaskOccurrence, toDay: LocalDate): AppState {

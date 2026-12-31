@@ -86,10 +86,13 @@ class QuickAddActivity : ComponentActivity() {
 }
 
 @Composable
-fun ReminderDialog(initial: Reminder?, onDismiss: () -> Unit, onSave: (String, Long?) -> Unit, onDelete: (() -> Unit)?) {
+fun ReminderDialog(
+    initial: Reminder?, onDismiss: () -> Unit, onSave: (String, Long?) -> Unit, onDelete: (() -> Unit)?,
+    defaultDate: LocalDate? = null,
+) {
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxWidth().padding(16.dp).imePadding()) {
-            ReminderForm(initial, onSave, onDismiss, onDelete)
+            ReminderForm(initial, onSave, onDismiss, onDelete, defaultDate)
         }
     }
 }
@@ -101,13 +104,15 @@ fun ReminderForm(
     onSave: (String, Long?) -> Unit,
     onCancel: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    /** Pre-selects a timed alert on this date (used when adding from a future day). */
+    defaultDate: LocalDate? = null,
 ) {
     val zone = ZoneId.systemDefault()
     val initialAt = initial?.remindAt?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), zone) }
     var title by remember { mutableStateOf(initial?.title ?: "") }
-    var timed by remember { mutableStateOf(initialAt != null) }
+    var timed by remember { mutableStateOf(initialAt != null || defaultDate != null) }
     val defaultAt = LocalDateTime.now().plusHours(1).withMinute(0)
-    var date by remember { mutableStateOf(initialAt?.toLocalDate() ?: defaultAt.toLocalDate()) }
+    var date by remember { mutableStateOf(initialAt?.toLocalDate() ?: defaultDate ?: defaultAt.toLocalDate()) }
     var minute by remember { mutableStateOf(initialAt?.let { it.hour * 60 + it.minute } ?: (defaultAt.hour * 60)) }
     var pickDate by remember { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }

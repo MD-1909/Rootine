@@ -42,13 +42,13 @@ import com.whytshadow.rootine.ui.daysLabel
 import com.whytshadow.rootine.ui.theme.Pda
 
 @Composable
-fun RoutineScreen(state: AppState) {
+fun BlueprintScreen(state: AppState) {
     var editSchedule by remember { mutableStateOf<ScheduleItem?>(null) }
     var editWeekly by remember { mutableStateOf<WeeklyTask?>(null) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        Text("ROUTINE", style = MaterialTheme.typography.titleLarge, color = Pda.Blue)
-        Mini("// fixed daily blocks + weekly untimed tasks")
+        Text("BLUEPRINT", style = MaterialTheme.typography.titleLarge, color = Pda.Blue)
+        Mini("// the template every day is built from")
         SectionGap()
 
         Panel("DAILY SCHEDULE", action = {

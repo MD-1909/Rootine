@@ -27,6 +27,7 @@ class AlarmReceiver : BroadcastReceiver() {
         async {
             when (intent.action) {
                 AlarmScheduler.ACTION_FIRE -> fire(context)
+                AlarmScheduler.ACTION_WIDGET_RESET -> RootineWidget.resetShift(context, onlyIfIdle = true)
                 AlarmScheduler.ACTION_TICK -> {
                     Repo.prune()
                     RootineWidget.refresh(context)

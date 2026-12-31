@@ -68,6 +68,19 @@ data class ReviewSettings(
     val time: MinuteOfDay = 21 * 60,
 )
 
+/** Background context only: never a timeline entry, never "now", never alerts. */
+@Serializable
+data class WorkSettings(
+    val enabled: Boolean = false,
+    val start: MinuteOfDay = 9 * 60 + 30,
+    val end: MinuteOfDay = 18 * 60,
+    /** ISO day-of-week numbers, 1 = Monday … 7 = Sunday. */
+    val days: Set<Int> = (1..5).toSet(),
+    val showOnWidget: Boolean = true,
+)
+
+enum class DayView(val label: String) { LIST("LIST"), WATERFALL("WATERFALL"), NOW_NEXT("NOW·NEXT"), LOG("LOG") }
+
 @Serializable
 data class AppState(
     val schedule: List<ScheduleItem> = emptyList(),
@@ -80,6 +93,8 @@ data class AppState(
     val deferrals: List<Deferral> = emptyList(),
     val namaz: NamazSettings = NamazSettings(),
     val review: ReviewSettings = ReviewSettings(),
+    val work: WorkSettings = WorkSettings(),
+    val dayView: DayView = DayView.LIST,
     /** Epoch millis up to which alarm events have been delivered. */
     val lastAlarmAt: Long = 0,
 )

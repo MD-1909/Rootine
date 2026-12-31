@@ -72,6 +72,28 @@ import java.util.Locale
 private val BLUE = Color(0xFF3794FF)
 private val TEXT = Color(0xFFE4E8EE)
 private val DIM = Color(0xFF94A3B5)
+private val CHECK_W = 36.dp
+
+/** Single-line done title with a 2dp blue strike that spans exactly the (possibly ellipsized) text. */
+private fun struckText(context: Context, text: String, maxWidthPx: Int): android.graphics.Bitmap {
+    val d = context.resources.displayMetrics.density
+    val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = 15 * d * context.resources.configuration.fontScale
+        typeface = android.graphics.Typeface.MONOSPACE
+        color = 0xFF66768A.toInt()
+    }
+    val shown = android.text.TextUtils.ellipsize(text, paint, maxWidthPx.coerceAtLeast(1).toFloat(), android.text.TextUtils.TruncateAt.END).toString()
+    val fm = paint.fontMetrics
+    val w = (paint.measureText(shown) + 2 * d).toInt().coerceAtLeast(1)
+    val h = (fm.descent - fm.ascent + 4 * d).toInt()
+    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    val baseline = 2 * d - fm.ascent
+    c.drawText(shown, 0f, baseline, paint)
+    val strikeY = baseline - paint.textSize * 0.3f
+    c.drawRect(0f, strikeY - 1 * d, w.toFloat(), strikeY + 1 * d, android.graphics.Paint().apply { color = 0xCC3794FF.toInt() })
+    return bmp
+}
 private val WARN = Color(0xFFCE9178)
 private val GAP = 6.dp
 
@@ -82,9 +104,29 @@ class RootineWidget : GlanceAppWidget() {
         /** Bumped on every refresh so running sessions recompose with the current time. */
         private val tick = MutableStateFlow(0L)
 
+        /** Hours the schedule window is shifted from "now" by the ▲/▼ buttons; resets after [IDLE_RESET_MS]. */
+        private val shift = MutableStateFlow(0)
+        @Volatile private var lastShiftAt = 0L
+        const val SHIFT_STEP = 2
+        const val IDLE_RESET_MS = 60_000L
+
         suspend fun refresh(context: Context) {
             tick.value = System.currentTimeMillis()
             RootineWidget().updateAll(context)
+        }
+
+        suspend fun shiftBy(context: Context, hours: Int) {
+            shift.value = (shift.value + hours).coerceIn(-24, 24)
+            lastShiftAt = System.currentTimeMillis()
+            AlarmScheduler.scheduleWidgetReset(context, IDLE_RESET_MS)
+            refresh(context)
+        }
+
+        suspend fun resetShift(context: Context, onlyIfIdle: Boolean) {
+            if (shift.value == 0) return
+            if (onlyIfIdle && System.currentTimeMillis() - lastShiftAt < IDLE_RESET_MS - 2_000) return
+            shift.value = 0
+            refresh(context)
         }
     }
 
@@ -93,9 +135,10 @@ class RootineWidget : GlanceAppWidget() {
         provideContent {
             val state by Repo.state.collectAsState()
             val t by tick.collectAsState()
+            val offset by shift.collectAsState()
             val now = if (t == 0L) LocalDateTime.now()
             else LocalDateTime.ofInstant(Instant.ofEpochMilli(maxOf(t, System.currentTimeMillis())), ZoneId.systemDefault())
-            WidgetContent(state, now)
+            WidgetContent(state, now, offset)
         }
     }
 }
@@ -116,7 +159,7 @@ private fun mono(size: Int, color: Color, strike: Boolean = false) = TextStyle(
 )
 
 @Composable
-private fun WidgetContent(state: AppState, now: LocalDateTime) {
+private fun WidgetContent(state: AppState, now: LocalDateTime, offset: Int) {
     val size = LocalSize.current
     val topH = (size.height - GAP) * 0.6f
     val bottomH = size.height - GAP - topH
@@ -128,7 +171,7 @@ private fun WidgetContent(state: AppState, now: LocalDateTime) {
             .cornerRadius(android.R.dimen.system_app_widget_background_radius)
     ) {
         Row(GlanceModifier.fillMaxWidth().height(topH)) {
-            SchedulePanel(state, now, leftW, topH)
+            SchedulePanel(state, now, offset, leftW, topH)
             Spacer(GlanceModifier.width(GAP))
             TasksPanel(state, today, rightW, topH)
         }
@@ -150,12 +193,12 @@ private fun Panel(bg: Int, width: Dp, height: Dp, content: @Composable () -> Uni
 }
 
 @Composable
-private fun Header(title: String, right: String) {
+private fun Header(title: String, right: String, rightColor: Color = Color.White, onRight: androidx.glance.action.Action? = null) {
     Column(GlanceModifier.fillMaxWidth().height(HEADER_H)) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("> $title", style = mono(12, BLUE))
             Spacer(GlanceModifier.defaultWeight())
-            Text(right, style = mono(12, Color.White))
+            Text(right, style = mono(12, rightColor), modifier = if (onRight != null) GlanceModifier.clickable(onRight) else GlanceModifier)
         }
         Spacer(GlanceModifier.height(4.dp))
         Box(GlanceModifier.fillMaxWidth().height(1.dp).background(Color(0x660E5A96))) {}
@@ -163,34 +206,66 @@ private fun Header(title: String, right: String) {
 }
 
 @Composable
-private fun SchedulePanel(state: AppState, now: LocalDateTime, width: Dp, height: Dp) {
+private fun SchedulePanel(state: AppState, now: LocalDateTime, offset: Int, width: Dp, height: Dp) {
     val context = LocalContext.current
-    val from = TimelineRenderer.windowStart(now)
+    val from = TimelineRenderer.windowStart(now).plusHours(offset.toLong())
     Panel(R.drawable.widget_panel_tl, width, height) {
         Column(GlanceModifier.fillMaxSize()) {
-            Header("SCHEDULE", fmtRange(from, from.plusHours(TimelineRenderer.HOURS)))
+            val range = fmtRange(from, from.plusHours(TimelineRenderer.HOURS))
+            if (offset == 0) Header("SCHEDULE", range)
+            else Header("SCHEDULE", "↺ $range", rightColor = WARN, onRight = actionRunCallback<ResetScheduleAction>())
             val density = context.resources.displayMetrics.density
             val imgW = width - PAD_H * 2
             val imgH = height - PAD_V * 2 - HEADER_H
             val bmp = TimelineRenderer.render(
-                context, state, now, (imgW.value * density).toInt(), (imgH.value * density).toInt(),
+                context, state, now, (imgW.value * density).toInt(), (imgH.value * density).toInt(), offset,
             )
-            Image(
-                provider = ImageProvider(bmp),
-                contentDescription = "Schedule",
-                contentScale = ContentScale.FillBounds,
-                modifier = GlanceModifier.fillMaxWidth().defaultWeight().clickable(actionStartActivity<MainActivity>()),
-            )
+            Box(GlanceModifier.fillMaxWidth().defaultWeight()) {
+                Image(
+                    provider = ImageProvider(bmp),
+                    contentDescription = "Schedule",
+                    contentScale = ContentScale.FillBounds,
+                    modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity<MainActivity>()),
+                )
+                Column(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.End) {
+                    ShiftButton("▲", "Earlier", -RootineWidget.SHIFT_STEP)
+                    Spacer(GlanceModifier.defaultWeight())
+                    ShiftButton("▼", "Later", RootineWidget.SHIFT_STEP)
+                }
+            }
         }
+    }
+}
+
+private val SHIFT_KEY = ActionParameters.Key<Int>("shift")
+
+@Composable
+private fun ShiftButton(symbol: String, description: String, hours: Int) {
+    Box(
+        GlanceModifier.size(32.dp).background(ImageProvider(R.drawable.widget_add_bg))
+            .clickable(actionRunCallback<ShiftScheduleAction>(actionParametersOf(SHIFT_KEY to hours))),
+        contentAlignment = Alignment.Center,
+    ) { Text(symbol, style = mono(13, BLUE)) }
+}
+
+class ShiftScheduleAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        RootineWidget.shiftBy(context, parameters[SHIFT_KEY] ?: return)
+    }
+}
+
+class ResetScheduleAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        RootineWidget.resetShift(context, onlyIfIdle = false)
     }
 }
 
 private val KEY = ActionParameters.Key<String>("key")
 
 @Composable
-private fun CheckRow(done: Boolean, text: String, tag: String?, action: androidx.glance.action.Action) {
+private fun CheckRow(done: Boolean, text: String, tag: String?, rowWidth: Dp, action: androidx.glance.action.Action) {
     Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(GlanceModifier.size(36.dp).clickable(action), contentAlignment = Alignment.CenterStart) {
+        Box(GlanceModifier.size(CHECK_W).clickable(action), contentAlignment = Alignment.CenterStart) {
             Image(
                 provider = ImageProvider(if (done) R.drawable.ic_root_check else R.drawable.ic_root_box),
                 contentDescription = if (done) "Mark not done" else "Mark done",
@@ -199,8 +274,20 @@ private fun CheckRow(done: Boolean, text: String, tag: String?, action: androidx
             )
         }
         Column(GlanceModifier.defaultWeight()) {
-            Text(text, style = mono(15, if (done) DIM else TEXT, strike = done), maxLines = 2)
-            if (tag != null) Text(tag, style = mono(11, WARN))
+            if (done) {
+                // Widgets can't measure text, so struck-off titles are drawn as an image whose bar ends with the text.
+                val context = LocalContext.current
+                val bmp = struckText(context, text, ((rowWidth - CHECK_W).value * context.resources.displayMetrics.density).toInt())
+                val density = context.resources.displayMetrics.density
+                Image(
+                    provider = ImageProvider(bmp),
+                    contentDescription = "$text (done)",
+                    modifier = GlanceModifier.width((bmp.width / density).dp).height((bmp.height / density).dp),
+                )
+            } else {
+                Text(text, style = mono(15, TEXT), maxLines = 2)
+                if (tag != null) Text(tag, style = mono(11, WARN))
+            }
         }
     }
 }
@@ -215,7 +302,7 @@ private fun TasksPanel(state: AppState, today: LocalDate, width: Dp, height: Dp)
             LazyColumn(GlanceModifier.fillMaxSize()) {
                 items(tasks, itemId = { it.key.hashCode().toLong() }) { o ->
                     val tag = o.movedFrom?.let { "◂" + it.dayOfWeek.getDisplayName(JTextStyle.SHORT, Locale.ENGLISH).uppercase() }
-                    CheckRow(o.done, o.task.title, tag, actionRunCallback<ToggleTaskAction>(actionParametersOf(KEY to o.key)))
+                    CheckRow(o.done, o.task.title, tag, width - PAD_H * 2, actionRunCallback<ToggleTaskAction>(actionParametersOf(KEY to o.key)))
                 }
             }
         }
@@ -238,7 +325,7 @@ private fun RemindersPanel(state: AppState, today: LocalDate, width: Dp, height:
                             val day = if (t.toLocalDate() == today) "" else t.format(DateTimeFormatter.ofPattern("dd MMM ", Locale.ENGLISH))
                             "⏰ $day${fmt(t)}"
                         }
-                        CheckRow(r.doneDay != null, r.title, tag, actionRunCallback<ToggleReminderAction>(actionParametersOf(KEY to r.id)))
+                        CheckRow(r.doneDay != null, r.title, tag, width - PAD_H * 2, actionRunCallback<ToggleReminderAction>(actionParametersOf(KEY to r.id)))
                     }
                 }
             }

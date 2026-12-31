@@ -1,6 +1,5 @@
 package com.whytshadow.rootine.ui.screens
 
-import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.PowerManager
@@ -28,7 +27,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.whytshadow.rootine.data.AppState
 import com.whytshadow.rootine.data.Prayer
 import com.whytshadow.rootine.data.Repo
-import com.whytshadow.rootine.notify.Notifier
+import com.whytshadow.rootine.ui.DayChips
 import com.whytshadow.rootine.ui.Mini
 import com.whytshadow.rootine.ui.Panel
 import com.whytshadow.rootine.ui.SectionGap
@@ -49,6 +48,50 @@ fun SettingsScreen(state: AppState) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
         Text("SETTINGS", style = MaterialTheme.typography.titleLarge, color = Pda.Blue)
         Mini("// system parameters")
+        SectionGap()
+
+        key(resumes) { Panel("SYSTEM") {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            val pm = context.getSystemService(PowerManager::class.java)
+            ValueRow("Notifications", if (nm.areNotificationsEnabled()) "OK" else "OFF ›") {
+                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+            }
+            ValueRow("Battery unrestricted", if (pm.isIgnoringBatteryOptimizations(context.packageName)) "OK" else "NO ›") {
+                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }
+            ValueRow("Add widget to home", "PIN ›") { pinWidget(context) }
+            Mini("// Rootine v${context.packageManager.getPackageInfo(context.packageName, 0).versionName}")
+        } }
+        SectionGap()
+
+        Panel("END-OF-DAY REVIEW") {
+            SwitchRow(
+                "Review unfinished tasks", state.review.enabled,
+                sub = if (state.review.enabled) "Asks to move undone weekly tasks to tomorrow or cancel"
+                else "Off: missed weekly tasks are simply missed",
+            ) { on -> Repo.launchUpdate { it.copy(review = it.review.copy(enabled = on)) } }
+            if (state.review.enabled) TimeRow("Review time", state.review.time) { m ->
+                Repo.launchUpdate { it.copy(review = it.review.copy(time = m)) }
+            }
+        }
+        SectionGap()
+
+        val w = state.work
+        Panel("WORK") {
+            SwitchRow("Work hours", w.enabled, sub = "Shown as background context, never as \"now\" and never alerts") { on ->
+                Repo.launchUpdate { it.copy(work = it.work.copy(enabled = on)) }
+            }
+            if (w.enabled) {
+                TimeRow("Start", w.start) { m -> Repo.launchUpdate { it.copy(work = it.work.copy(start = m)) } }
+                TimeRow("End", w.end) { m -> Repo.launchUpdate { it.copy(work = it.work.copy(end = m)) } }
+                Spacer(Modifier.height(4.dp))
+                DayChips(w.days) { d -> Repo.launchUpdate { it.copy(work = it.work.copy(days = d)) } }
+                Spacer(Modifier.height(4.dp))
+                SwitchRow("Show on widget", w.showOnWidget, sub = "Hatched band on the 4-hour timeline") { on ->
+                    Repo.launchUpdate { it.copy(work = it.work.copy(showOnWidget = on)) }
+                }
+            }
+        }
         SectionGap()
 
         Panel("NAMAZ") {
@@ -76,37 +119,6 @@ fun SettingsScreen(state: AppState) {
                 }
             }
         }
-        SectionGap()
-
-        Panel("END-OF-DAY REVIEW") {
-            SwitchRow(
-                "Review unfinished tasks", state.review.enabled,
-                sub = if (state.review.enabled) "Asks to move undone weekly tasks to tomorrow or cancel"
-                else "Off: missed weekly tasks are simply missed",
-            ) { on -> Repo.launchUpdate { it.copy(review = it.review.copy(enabled = on)) } }
-            if (state.review.enabled) TimeRow("Review time", state.review.time) { m ->
-                Repo.launchUpdate { it.copy(review = it.review.copy(time = m)) }
-            }
-        }
-        SectionGap()
-
-        key(resumes) { Panel("SYSTEM") {
-            val nm = context.getSystemService(NotificationManager::class.java)
-            val am = context.getSystemService(AlarmManager::class.java)
-            val pm = context.getSystemService(PowerManager::class.java)
-            ValueRow("Notifications", if (nm.areNotificationsEnabled()) "OK" else "OFF ›") {
-                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-            }
-            ValueRow("Exact alarms", if (am.canScheduleExactAlarms()) "OK" else "OFF ›") {
-                context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
-            }
-            ValueRow("Battery unrestricted", if (pm.isIgnoringBatteryOptimizations(context.packageName)) "OK" else "NO ›") {
-                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-            }
-            ValueRow("Add widget to home", "PIN ›") { pinWidget(context) }
-            ValueRow("Test notifications", "SEND ›") { Notifier.postSamples(context) }
-            Mini("// Rootine v${context.packageManager.getPackageInfo(context.packageName, 0).versionName}")
-        } }
         Spacer(Modifier.height(24.dp))
     }
 }

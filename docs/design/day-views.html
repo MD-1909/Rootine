@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Rootine – day view options</title>
+<style>
+  :root { --blue:#3794FF; --teal:#4EC9B0; --red:#FF5F5F; --dim:#94A3B5; --text:#E4E8EE; --border:#0E5A96; --warn:#CE9178; }
+  body { margin:0; background:#050608; color:#ccc; font-family:Segoe UI, sans-serif; padding:24px; }
+  h1 { color:#fff; font-weight:400; margin:0 0 4px; }
+  .row { display:flex; gap:26px; flex-wrap:wrap; }
+  .col { display:flex; flex-direction:column; gap:8px; width:330px; }
+  .label { font-size:15px; color:#9cdcfe; } .desc { font-size:12px; color:#888; min-height:48px; }
+  .phone { width:330px; height:640px; border-radius:30px; background:#05080C; box-shadow:0 0 0 2px #222; overflow:hidden; position:relative;
+           font-family:"JetBrains Mono", Consolas, monospace; color:var(--text); }
+  .nav { display:flex; align-items:center; justify-content:space-between; padding:16px 14px 8px; }
+  .nav .arrow { width:30px; height:30px; border:1px solid var(--border); color:var(--blue); display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .nav .day { text-align:center; } .nav .day b { color:#fff; font-size:15px; } .nav .day div { color:var(--blue); font-size:10px; letter-spacing:1px; }
+  .seg { display:flex; margin:0 14px 8px; border:1px solid var(--border); font-size:9px; }
+  .seg span { flex:1; text-align:center; padding:4px 0; color:var(--dim); } .seg span.on { background:#0B2A47; color:var(--blue); }
+  .panel { margin:0 12px; border:1px solid var(--border); background:rgba(8,14,22,.92); padding:8px; position:relative; height:520px; overflow:hidden; }
+  .hd { color:var(--blue); font-size:10px; letter-spacing:1px; border-bottom:1px dashed var(--border); padding-bottom:4px; margin-bottom:6px; display:flex; justify-content:space-between; }
+  .hd b { color:#fff; font-weight:400; }
+  /* list */
+  .li { display:flex; gap:8px; padding:4px 0; align-items:stretch; }
+  .li .bar { width:2px; background:var(--blue); } .li.nz .bar { background:var(--teal); }
+  .li .t { font-size:12px; } .li .s { font-size:9px; color:var(--blue); } .li.nz .s { color:var(--teal); }
+  .li.past { opacity:.45; } .li.now { background:rgba(55,148,255,.16); }
+  .workrule { font-size:9px; color:#C586C0; display:flex; align-items:center; gap:6px; margin:2px 0; }
+  .workrule:before, .workrule:after { content:""; flex:1; border-top:1px dashed rgba(197,134,192,.6); }
+  /* waterfall */
+  .wf { position:relative; height:480px; overflow:hidden; }
+  .hr { position:absolute; left:0; right:0; border-top:1px solid rgba(55,148,255,.15); font-size:8px; color:#7F95AD; }
+  .blk { position:absolute; left:46px; right:4px; font-size:10px; padding:2px 5px; box-sizing:border-box; border-left:2px solid var(--blue); background:rgba(55,148,255,.2); overflow:hidden; }
+  .blk.nz { border-color:var(--teal); background:rgba(78,201,176,.18); }
+  .band { position:absolute; left:34px; width:8px; background:repeating-linear-gradient(45deg, rgba(197,134,192,.55) 0 2px, transparent 2px 5px); }
+  .bandfill { position:absolute; left:34px; right:0; background:rgba(197,134,192,.06); }
+  .nowl { position:absolute; left:30px; right:0; border-top:1.5px solid var(--red); box-shadow:0 0 6px var(--red); }
+  /* now & next */
+  .big { border:1px solid var(--blue); background:rgba(55,148,255,.15); padding:10px; margin-bottom:10px; box-shadow:0 0 12px rgba(55,148,255,.35); }
+  .big .k { font-size:9px; color:var(--red); letter-spacing:1px; } .big .t { font-size:18px; margin:4px 0; } .big .s { font-size:10px; color:var(--blue); }
+  .prog { height:4px; background:#0E2235; margin-top:8px; } .prog div { height:100%; background:var(--blue); width:62%; box-shadow:0 0 6px var(--blue); }
+  .cd { font-size:26px; color:#fff; } .cd small { font-size:10px; color:var(--dim); }
+  /* log */
+  .log { font-size:10.5px; line-height:1.75; white-space:pre; } .log .p { color:#5f6f80; } .log .n { color:var(--teal); } .log .c { color:var(--blue); } .log .w { color:#C586C0; } .log .r { color:var(--red); }
+  /* week */
+  .wk { display:grid; grid-template-columns:22px repeat(7, 1fr); gap:2px; height:470px; position:relative; }
+  .wk .dh { font-size:8px; text-align:center; color:var(--dim); } .wk .dh.on { color:var(--blue); }
+  .wkc { position:relative; background:rgba(55,148,255,.03); } .wkc.on { background:rgba(55,148,255,.09); outline:1px solid rgba(55,148,255,.4); }
+  .wkb { position:absolute; left:1px; right:1px; background:rgba(55,148,255,.55); } .wkb.nz { background:rgba(78,201,176,.8); height:2px !important; }
+  .wkw { position:absolute; left:0; right:0; background:repeating-linear-gradient(45deg, rgba(197,134,192,.28) 0 2px, transparent 2px 5px); }
+</style>
+</head>
+<body>
+<h1>Rootine · day view options</h1>
+<p style="margin:0 0 18px;color:#888">Thursday, 4:58 PM. Every view gets the <b>◀ day ▶</b> navigation on top (tap the date to jump back to today). Purple hatching = <b>work hours</b> (9:30 AM–6:00 PM on weekdays): background only, never shown as "now" and never alerts.</p>
+<div class="row" id="row"></div>
+
+<script>
+const NOW = 16*60+58, WS = 9*60+30, WE = 18*60;
+const E = [ // [title, start, end, namaz]
+  ['Sleep', -30, 360, 0], ['Fajr', 330, 350, 1], ['Gym', 390, 440, 0], ['Dhuhr', 810, 830, 1],
+  ['Focus block', 930, 1095, 0], ['Asr', 990, 1010, 1], ['Maghrib', 1080, 1100, 1], ['Read', 1140, 1200, 0],
+  ['Isha', 1230, 1250, 1], ['Dinner', 1245, 1275, 0], ['Sleep', 1410, 1800, 0] ];
+const f = m => { m=(m+1440)%1440; let h=Math.floor(m/60), mm=m%60; return (h%12||12)+':'+String(mm).padStart(2,'0')+' '+(h<12?'AM':'PM'); };
+const nav = (seg) => `<div class="nav"><div class="arrow">◀</div><div class="day"><b>THU 31 DEC</b><div>TODAY</div></div><div class="arrow">▶</div></div>
+ <div class="seg">${['LIST','WATERFALL','NOW·NEXT','LOG','RING','WEEK'].map((s,i)=>`<span class="${i===seg?'on':''}">${s}</span>`).join('')}</div>`;
+
+function list(){
+  let h='', workOpen=false, workClosed=false;
+  for (const [t,s,e,n] of E.filter(x=>x[1]<1440)) {
+    if (!workOpen && s>=WS) { h+=`<div class="workrule">WORK ${f(WS)}</div>`; workOpen=true; }
+    if (workOpen && !workClosed && s>=WE) { h+=`<div class="workrule">END WORK ${f(WE)}</div>`; workClosed=true; }
+    const cls = (e<=NOW?'past':'') + (s<=NOW&&NOW<e&&!n?' now':'') + (n?' nz':'');
+    h+=`<div class="li ${cls}"><div class="bar"></div><div><div class="t">${t}${s<=NOW&&NOW<e&&!n?' <span style="color:var(--red);font-size:9px">◀ NOW</span>':''}</div><div class="s">${n?'Jamat '+f(s):f(s)+'–'+f(e)}</div></div></div>`;
+  }
+  return h;
+}
+function waterfall(){
+  const from=12*60, to=24*60, H=480, y=m=>(m-from)/(to-from)*H;
+  let h='';
+  for (let m=from; m<to; m+=60) h+=`<div class="hr" style="top:${y(m)}px">${f(m).replace(':00','')}</div>`;
+  h+=`<div class="bandfill" style="top:${y(Math.max(WS,from))}px;height:${y(WE)-y(Math.max(WS,from))}px"></div><div class="band" style="top:${y(Math.max(WS,from))}px;height:${y(WE)-y(Math.max(WS,from))}px"></div>`;
+  for (const [t,s,e,n] of E) { if (e<=from||s>=to) continue; const top=y(Math.max(s,from)), ht=Math.max(y(Math.min(e,to))-top,15);
+    h+=`<div class="blk ${n?'nz':''}" style="top:${top}px;height:${ht}px;${(n&&s>930&&s<1095)?'left:52px;background:#0d1b1e;':''}">${t}${n?' · '+f(s):''}${!n&&ht>28?`<br><span style="opacity:.6;font-size:9px">${f(s)}–${f(e)}</span>`:''}</div>`; }
+  h+=`<div class="nowl" style="top:${y(NOW)}px"></div>`;
+  return `<div class="wf">${h}</div><div style="font-size:8px;color:var(--dim);margin-top:4px">↕ scrolls through the full 24 h</div>`;
+}
+function nownext(){
+  return `<div class="big"><div class="k">● NOW · until 6:15 PM</div><div class="t">Focus block</div><div class="s">3:30–6:15 PM</div><div class="prog"><div></div></div></div>
+  <div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:10px"><div><div style="font-size:9px;color:var(--teal)">NEXT · ASR JAMAT</div><div class="cd">32<small> min</small></div></div><div style="font-size:9px;color:#C586C0;text-align:right">WORK ENDS<br><span style="font-size:14px">1h 02m</span></div></div>
+  <div class="hd"><span>> LATER TODAY</span><b>6</b></div>` + E.filter(x=>x[1]>NOW&&x[1]<1440).map(([t,s,e,n])=>`<div class="li ${n?'nz':''}"><div class="bar"></div><div><div class="t">${t}</div><div class="s">${n?'Jamat '+f(s):f(s)+'–'+f(e)}</div></div></div>`).join('')
+  + `<div style="font-size:9px;color:var(--dim);margin-top:6px">▸ 4 earlier blocks done</div>`;
+}
+function log(){
+  const pad=(s,n)=>s.padEnd(n,'.');
+  let L=[];
+  for (const [t,s,e,n] of E.filter(x=>x[1]<1440)) {
+    if (s>=WS && !L.wo) { L.push(`<span class="w">${f(WS).padStart(8)}  ── work start ──────</span>`); L.wo=1; }
+    if (s>=WE && !L.wc) { L.push(`<span class="w">${f(WE).padStart(8)}  ── work end ────────</span>`); L.wc=1; }
+    const st = e<=NOW?'<span class="p">[done]</span>': (s<=NOW?'<span class="r">[ NOW]</span>':'      ');
+    const cls = e<=NOW?'p':(n?'n':'c');
+    L.push(`<span class="${cls}">${f(s).padStart(8)}</span>  ${pad(t+' ',16)} ${st}`);
+  }
+  return `<div class="log">${L.join('\n')}\n\n<span class="p">> _</span></div>`;
+}
+function ring(){
+  const cx=150, cy=200, R=110, pt=(m,r)=>{ const a=(m/1440)*2*Math.PI-Math.PI/2; return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; };
+  const arc=(s,e,r,w,c,op=1)=>{ const [x1,y1]=pt(s,r),[x2,y2]=pt(e,r); const large=((e-s+1440)%1440)>720?1:0; return `<path d="M${x1},${y1} A${r},${r} 0 ${large} 1 ${x2},${y2}" stroke="${c}" stroke-width="${w}" fill="none" opacity="${op}"/>`; };
+  let s=`<circle cx="${cx}" cy="${cy}" r="${R}" stroke="#0E2235" stroke-width="16" fill="none"/>`;
+  s+=arc(WS,WE,R+14,4,'#C586C0',.7);
+  for (const [t,a,b,n] of E) { if(n) { const [x,y]=pt(a,R); s+=`<circle cx="${x}" cy="${y}" r="4" fill="#4EC9B0"/>`; } else s+=arc((a+1440)%1440,b%1440||1439,R,16,a<=NOW&&NOW<b?'#3794FF':'rgba(55,148,255,.55)'); }
+  for (let h=0;h<24;h+=3){ const [x,y]=pt(h*60,R-24); s+=`<text x="${x}" y="${y+3}" fill="#7F95AD" font-size="8" text-anchor="middle">${(h%12||12)}${h<12?'a':'p'}</text>`; }
+  const [nx,ny]=pt(NOW,R+20); s+=`<line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#FF5F5F" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="3" fill="#FF5F5F"/>`;
+  s+=`<text x="${cx}" y="${cy-8}" fill="#fff" font-size="15" text-anchor="middle">4:58 PM</text><text x="${cx}" y="${cy+8}" fill="#3794FF" font-size="9" text-anchor="middle">FOCUS BLOCK</text>`;
+  return `<svg width="300" height="380">${s}</svg><div style="font-size:9px;color:var(--dim)">Tap an arc for details. Teal dots = jamat, outer purple arc = work.</div>`;
+}
+function week(){
+  const days=['M','T','W','T','F','S','S'], H=440, y=m=>m/1440*H;
+  let h='<div></div>'+days.map((d,i)=>`<div class="dh ${i===3?'on':''}">${d}<br>${28+i>31?28+i-31:28+i}</div>`).join('');
+  h+=`<div style="position:relative">${[0,6,12,18].map(x=>`<div style="position:absolute;top:${y(x*60)}px;font-size:7px;color:#7F95AD">${x%12||12}${x<12?'a':'p'}</div>`).join('')}</div>`;
+  for (let i=0;i<7;i++){ let c=''; if(i<5) c+=`<div class="wkw" style="top:${y(WS)}px;height:${y(WE)-y(WS)}px"></div>`;
+    for (const [t,s,e,n] of E){ const a=Math.max(s,0), b=Math.min(e,1440); c+=`<div class="wkb ${n?'nz':''}" style="top:${y(a)}px;height:${Math.max(y(b)-y(a),2)}px"></div>`; }
+    if(i===3) c+=`<div style="position:absolute;left:0;right:0;top:${y(NOW)}px;border-top:1.5px solid #FF5F5F"></div>`;
+    h+=`<div class="wkc ${i===3?'on':''}">${c}</div>`; }
+  return `<div class="wk" style="grid-template-rows:22px 1fr">${h}</div><div style="font-size:9px;color:var(--dim);margin-top:4px">Tap a day to open it in your main view.</div>`;
+}
+const V = [
+  ['1 · LIST (current)', 'Agenda list with times. Work start/end shown as dashed dividers. Compact and easy to scan.', 0, 'SCHEDULE', list],
+  ['2 · WATERFALL', 'Full-day version of the widget timeline: blocks sized by duration, overlaps layered, work hours as a hatched band.', 1, 'SCHEDULE', waterfall],
+  ['3 · NOW · NEXT', 'Focus mode: current block with progress, countdown to the next item and to the end of work, then the rest of the day.', 2, 'NOW', nownext],
+  ['4 · TERMINAL LOG', 'Pure PDA: the day printed as a log with dot leaders and [done]/[ NOW] status flags.', 3, 'LOG', log],
+  ['5 · 24H RING', 'Clock dial: blocks as arcs, jamat as dots, a red hand for now. Shows the shape of the whole day at a glance.', 4, 'DIAL', ring],
+  ['6 · WEEK GRID', 'Seven mini columns, past and next days side by side. Best for spotting a busy day; doubles as a way to pick a day.', 5, 'WEEK', week],
+];
+const row=document.getElementById('row');
+for (const [name,desc,seg,hd,fn] of V) {
+  const c=document.createElement('div'); c.className='col';
+  c.innerHTML=`<div class="label">${name}</div><div class="desc">${desc}</div><div class="phone">${nav(seg)}<div class="panel"><div class="hd"><span>> ${hd}</span><b>${seg===5?'28 DEC–3 JAN':'12 blocks'}</b></div>${fn()}</div></div>`;
+  row.appendChild(c);
+}
+</script>
+</body>
+</html>

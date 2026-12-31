@@ -11,6 +11,7 @@ import java.time.ZoneId
 object AlarmScheduler {
     const val ACTION_FIRE = "com.whytshadow.rootine.FIRE"
     const val ACTION_TICK = "com.whytshadow.rootine.TICK"
+    const val ACTION_WIDGET_RESET = "com.whytshadow.rootine.WIDGET_RESET"
     private const val TICK_MS = 5 * 60_000L
 
     fun reschedule(context: Context) {
@@ -34,6 +35,14 @@ object AlarmScheduler {
         val now = System.currentTimeMillis()
         val next = (now / TICK_MS + 1) * TICK_MS
         am.setWindow(AlarmManager.RTC, next, 30_000L, pending(context, ACTION_TICK))
+    }
+
+    /** Returns the widget's shifted schedule window to "now" once the user stops tapping ▲/▼. */
+    fun scheduleWidgetReset(context: Context, delayMs: Long) {
+        val am = context.getSystemService(AlarmManager::class.java)
+        val at = System.currentTimeMillis() + delayMs
+        val reset = pending(context, ACTION_WIDGET_RESET)
+        if (am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, at, reset) else am.set(AlarmManager.RTC, at, reset)
     }
 
     private fun pending(context: Context, action: String) = PendingIntent.getBroadcast(

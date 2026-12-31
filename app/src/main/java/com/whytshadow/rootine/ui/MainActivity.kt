@@ -43,9 +43,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.whytshadow.rootine.data.Repo
-import com.whytshadow.rootine.ui.screens.RoutineScreen
+import com.whytshadow.rootine.ui.screens.BlueprintScreen
 import com.whytshadow.rootine.ui.screens.SettingsScreen
-import com.whytshadow.rootine.ui.screens.TodayScreen
+import com.whytshadow.rootine.ui.screens.DayScreen
 import com.whytshadow.rootine.ui.theme.Pda
 import com.whytshadow.rootine.ui.theme.RootineTheme
 import com.whytshadow.rootine.widget.RootineWidgetReceiver
@@ -71,8 +71,8 @@ class MainActivity : ComponentActivity() {
                 Column(Modifier.fillMaxSize().background(Pda.Bg).statusBarsPadding().navigationBarsPadding()) {
                     Box(Modifier.weight(1f)) {
                         when (tab) {
-                            0 -> TodayScreen(state, review, onReviewClosed = { openReview.value = false }, onOpenReview = { openReview.value = true })
-                            1 -> RoutineScreen(state)
+                            0 -> DayScreen(state, review, onReviewClosed = { openReview.value = false }, onOpenReview = { openReview.value = true })
+                            1 -> BlueprintScreen(state)
                             else -> SettingsScreen(state)
                         }
                     }
@@ -105,7 +105,7 @@ private fun TabBar(selected: Int, onSelect: (Int) -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(Color(0xFF070B11)).padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        listOf("TODAY", "ROUTINE", "SETTINGS").forEachIndexed { i, label ->
+        listOf("ROUTINE", "BLUEPRINT", "SETTINGS").forEachIndexed { i, label ->
             val on = i == selected
             Box(
                 Modifier.weight(1f).padding(horizontal = 4.dp)

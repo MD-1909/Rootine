@@ -23,20 +23,24 @@ Rootine keeps three kinds of things in front of you so nothing slips:
 | **Tasks** | Untimed tasks that repeat on chosen weekdays. | A chore every Wednesday, something every day |
 | **Reminders** | One-off items for today, with an optional alert. | A delivery, an errand, a call to make |
 
-Tasks and reminders are struck off with a **√** root-shaped check.
+Tasks and reminders are struck off with a **√** root-shaped check and a blue strike-through.
 
 ## Screenshots
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/widget.png" width="260"><br><sub>Home screen widget</sub></td>
-    <td align="center"><img src="docs/screenshots/quickadd.png" width="260"><br><sub>Quick add from the widget</sub></td>
-    <td align="center"><img src="docs/screenshots/today.png" width="260"><br><sub>Today</sub></td>
+    <td align="center"><img src="docs/screenshots/widget.png" width="250"><br><sub>Home screen widget</sub></td>
+    <td align="center"><img src="docs/screenshots/quickadd.png" width="250"><br><sub>Quick add from the widget</sub></td>
+    <td align="center"><img src="docs/screenshots/nownext.png" width="250"><br><sub>Routine · Now·Next</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/routine.png" width="260"><br><sub>Routine setup</sub></td>
-    <td align="center"><img src="docs/screenshots/settings.png" width="260"><br><sub>Settings</sub></td>
-    <td></td>
+    <td align="center"><img src="docs/screenshots/waterfall.png" width="250"><br><sub>Routine · Waterfall</sub></td>
+    <td align="center"><img src="docs/screenshots/routine.png" width="250"><br><sub>Routine · List with work hours</sub></td>
+    <td align="center"><img src="docs/screenshots/blueprint.png" width="250"><br><sub>Blueprint</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/settings.png" width="250"><br><sub>Settings</sub></td>
+    <td></td><td></td>
   </tr>
 </table>
 
@@ -44,9 +48,19 @@ Tasks and reminders are struck off with a **√** root-shaped check.
 
 ### Home screen widget
 The app is designed to be used mostly through a full-page widget with three panels:
-- **Schedule (top left)** — a 4-hour timeline: the current hour plus the next three. A red **NOW** line tracks the time and elapsed time is dimmed. Overlapping blocks share the full width and are layered with distinct colours, so titles are never squeezed into narrow columns.
+- **Schedule (top left)** — a 4-hour timeline: the current hour plus the next three. A red **NOW** line tracks the time and elapsed time is dimmed. Overlapping blocks share the full width and are layered; blocks that overlap or touch always get different colours, and every title stays visible. **▲ / ▼** shift the window 2 hours to look back or ahead; it snaps back to now after a minute idle (or tap the orange **↺** range).
 - **Tasks (top right)** — today's weekly tasks with a done count. Tasks carried over from an earlier day are tagged with the day they came from (e.g. `◂WED`).
 - **Reminders (bottom)** — today's one-off items plus a **+** button that opens a quick-add pop-up directly over the home screen.
+
+### Routine (in the app)
+- Browse past and upcoming days with **◀ ▶**; tap the date to jump back to today.
+- Four switchable day views: **List**, **Waterfall** (full-day timeline like the widget), **Now·Next** (current block with progress plus countdowns) and **Log** (the day as a terminal printout).
+- **Blueprint** is where you define the daily time blocks and weekly tasks that every day is built from.
+
+### Work hours (optional)
+- Set work hours and days (Mon–Fri by default) in Settings.
+- They appear as a hatched purple band and as work start/end markers, purely for context: never highlighted as "now" and never alert.
+- Optionally shown on the widget's timeline too.
 
 ### Namaz (optional)
 - A single toggle in Settings turns off everything namaz-related.
@@ -115,7 +129,7 @@ app/src/main/java/com/whytshadow/rootine/
 ├── domain/    day planning: timeline, tasks, reminders, alarm events, 12h formatting
 ├── notify/    alarm scheduling, notifications, broadcast receivers
 ├── widget/    Glance widget + timeline renderer
-└── ui/        Compose screens (Today, Routine, Settings) and the quick-add pop-up
+└── ui/        Compose screens (Routine day views, Blueprint, Settings), quick-add pop-up
 ```
 
 Early style explorations for the widget are in [`docs/design`](docs/design).
