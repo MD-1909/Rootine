@@ -54,7 +54,7 @@ The app is designed to be used mostly through a full-page widget with three pane
 
 ### Routine (in the app)
 - Browse past and upcoming days with **◀ ▶**; tap the date to jump back to today.
-- Four switchable day views: **List**, **Waterfall** (full-day timeline like the widget), **Now·Next** (current block with progress plus countdowns) and **Log** (the day as a terminal printout).
+- Four day views, switched with the tabs or by swiping sideways on the schedule: **List**, **Waterfall** (full-day timeline like the widget), **Now·Next** (current block with progress plus countdowns) and **Log** (the day as a terminal printout).
 - **Blueprint** is where you define the daily time blocks and weekly tasks that every day is built from.
 
 ### Work, Offline and Sleep (optional)

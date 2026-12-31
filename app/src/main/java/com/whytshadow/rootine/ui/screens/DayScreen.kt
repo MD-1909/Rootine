@@ -1,6 +1,14 @@
 package com.whytshadow.rootine.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,9 +34,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextDecoration
@@ -130,13 +140,43 @@ fun DayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () -> U
         val isToday = dayOffset == 0
         val entryCount = timeline(state, date.atStartOfDay(), date.plusDays(1).atStartOfDay()).size
         val view = if (state.dayView == DayView.NOW_NEXT && !isToday) DayView.LIST else state.dayView
-        Panel(if (view == DayView.NOW_NEXT) "NOW" else if (view == DayView.LOG) "LOG" else "SCHEDULE", right = "$entryCount blocks") {
+        // Sideways swipes on the panel step through the views; NOW·NEXT is skipped on other days.
+        val swipeViews = if (isToday) DayView.entries else DayView.entries - DayView.NOW_NEXT
+        val step by rememberUpdatedState { dir: Int ->
+            swipeViews.getOrNull(swipeViews.indexOf(view) + dir)?.let { next -> Repo.launchUpdate { it.copy(dayView = next) } }
+        }
+        val swipe = Modifier.pointerInput(Unit) {
+            var total = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { total = 0f },
+                onDragEnd = {
+                    val threshold = 56.dp.toPx()
+                    if (total < -threshold) step(1) else if (total > threshold) step(-1)
+                },
+            ) { change, amount -> total += amount; change.consume() }
+        }
+        Panel(
+            if (view == DayView.NOW_NEXT) "NOW" else if (view == DayView.LOG) "LOG" else "SCHEDULE",
+            modifier = swipe, right = "$entryCount blocks",
+        ) {
             if (state.dayView == DayView.NOW_NEXT && !isToday) Mini("// NOW·NEXT is for today; showing the list", Pda.Dim)
-            when (view) {
-                DayView.LIST -> ListView(state, date, now)
-                DayView.WATERFALL -> WaterfallView(state, date, now)
-                DayView.NOW_NEXT -> NowNextView(state, now)
-                DayView.LOG -> LogView(state, date, now)
+            AnimatedContent(
+                targetState = view,
+                transitionSpec = {
+                    val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                    (slideInHorizontally { it * dir } + fadeIn()) togetherWith
+                        (slideOutHorizontally { -it * dir } + fadeOut()) using SizeTransform(clip = true)
+                },
+                label = "dayView",
+            ) { v ->
+                Column {
+                    when (v) {
+                        DayView.LIST -> ListView(state, date, now)
+                        DayView.WATERFALL -> WaterfallView(state, date, now)
+                        DayView.NOW_NEXT -> NowNextView(state, now)
+                        DayView.LOG -> LogView(state, date, now)
+                    }
+                }
             }
         }
         SectionGap()
