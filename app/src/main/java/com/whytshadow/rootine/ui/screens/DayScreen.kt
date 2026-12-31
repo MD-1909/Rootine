@@ -1,14 +1,22 @@
 package com.whytshadow.rootine.ui.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,11 +42,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextDecoration
@@ -133,48 +139,34 @@ fun DayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () -> U
         }
 
         DayNav(date, dayOffset, onShift = { dayOffset += it }, onToday = { dayOffset = 0 })
-        Spacer(Modifier.height(8.dp))
-        ViewSwitch(state.dayView) { v -> Repo.launchUpdate { it.copy(dayView = v) } }
-        Spacer(Modifier.height(8.dp))
-
         val isToday = dayOffset == 0
         val entryCount = timeline(state, date.atStartOfDay(), date.plusDays(1).atStartOfDay()).size
-        val view = if (state.dayView == DayView.NOW_NEXT && !isToday) DayView.LIST else state.dayView
-        // Sideways swipes on the panel step through the views; NOW·NEXT is skipped on other days.
-        val swipeViews = if (isToday) DayView.entries else DayView.entries - DayView.NOW_NEXT
-        val step by rememberUpdatedState { dir: Int ->
-            swipeViews.getOrNull(swipeViews.indexOf(view) + dir)?.let { next -> Repo.launchUpdate { it.copy(dayView = next) } }
-        }
-        val swipe = Modifier.pointerInput(Unit) {
-            var total = 0f
-            detectHorizontalDragGestures(
-                onDragStart = { total = 0f },
-                onDragEnd = {
-                    val threshold = 56.dp.toPx()
-                    if (total < -threshold) step(1) else if (total > threshold) step(-1)
-                },
-            ) { change, amount -> total += amount; change.consume() }
-        }
-        Panel(
-            if (view == DayView.NOW_NEXT) "NOW" else if (view == DayView.LOG) "LOG" else "SCHEDULE",
-            modifier = swipe, right = "$entryCount blocks",
-        ) {
-            if (state.dayView == DayView.NOW_NEXT && !isToday) Mini("// NOW·NEXT is for today; showing the list", Pda.Dim)
-            AnimatedContent(
-                targetState = view,
-                transitionSpec = {
-                    val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                    (slideInHorizontally { it * dir } + fadeIn()) togetherWith
-                        (slideOutHorizontally { -it * dir } + fadeOut()) using SizeTransform(clip = true)
-                },
-                label = "dayView",
-            ) { v ->
-                Column {
-                    when (v) {
-                        DayView.LIST -> ListView(state, date, now)
-                        DayView.WATERFALL -> WaterfallView(state, date, now)
-                        DayView.NOW_NEXT -> NowNextView(state, now)
-                        DayView.LOG -> LogView(state, date, now)
+        // The views are pages: they follow the finger and the tab highlight glides with the drag.
+        // NOW·NEXT only exists for today.
+        val views = if (isToday) DayView.entries else DayView.entries - DayView.NOW_NEXT
+        key(isToday) {
+            val pager = rememberPagerState(initialPage = views.indexOf(state.dayView).coerceAtLeast(0)) { views.size }
+            val scope = rememberCoroutineScope()
+            LaunchedEffect(pager) {
+                // Remember the settled view; the initial page is skipped so browsing other days keeps NOW·NEXT for today.
+                snapshotFlow { pager.settledPage }.drop(1).collect { p -> Repo.launchUpdate { it.copy(dayView = views[p]) } }
+            }
+            Spacer(Modifier.height(8.dp))
+            ViewSwitch(views, pager) { i -> scope.launch { pager.animateScrollToPage(i) } }
+            Spacer(Modifier.height(8.dp))
+            val current = views[pager.currentPage]
+            Panel(
+                when (current) { DayView.NOW_NEXT -> "NOW"; DayView.LOG -> "LOG"; else -> "SCHEDULE" },
+                right = "$entryCount blocks",
+            ) {
+                HorizontalPager(pager, Modifier.fillMaxWidth(), pageSpacing = 16.dp, verticalAlignment = Alignment.Top) { p ->
+                    Column(Modifier.fillMaxWidth()) {
+                        when (views[p]) {
+                            DayView.LIST -> ListView(state, date, now)
+                            DayView.WATERFALL -> WaterfallView(state, date, now)
+                            DayView.NOW_NEXT -> NowNextView(state, now)
+                            DayView.LOG -> LogView(state, date, now)
+                        }
                     }
                 }
             }
@@ -258,15 +250,24 @@ private fun NavArrow(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ViewSwitch(selected: DayView, onSelect: (DayView) -> Unit) {
-    Row(Modifier.fillMaxWidth().border(1.dp, Pda.Border, RoundedCornerShape(3.dp))) {
-        DayView.entries.forEach { v ->
-            val on = v == selected
-            Box(
-                Modifier.weight(1f).background(if (on) Color(0xFF0B2A47) else Color.Transparent)
-                    .clickable { onSelect(v) }.padding(vertical = 9.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(v.label, color = if (on) Pda.Blue else Pda.Dim, style = MaterialTheme.typography.labelSmall, maxLines = 1) }
+private fun ViewSwitch(views: List<DayView>, pager: PagerState, onSelect: (Int) -> Unit) {
+    val tabH = 34.dp
+    BoxWithConstraints(Modifier.fillMaxWidth().border(1.dp, Pda.Border, RoundedCornerShape(3.dp))) {
+        val tabW = maxWidth / views.size
+        val pos = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, (views.size - 1).toFloat())
+        Box(
+            Modifier.offset { IntOffset((tabW.toPx() * pos).roundToInt(), 0) }.width(tabW).height(tabH)
+                .background(Color(0xFF0B2A47))
+                .drawBehind { drawRect(Pda.Blue, Offset(0f, size.height - 2.dp.toPx()), Size(size.width, 2.dp.toPx())) }
+        )
+        Row(Modifier.fillMaxWidth().height(tabH)) {
+            views.forEachIndexed { i, v ->
+                val on = i == pos.roundToInt()
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().clickable { onSelect(i) },
+                    contentAlignment = Alignment.Center,
+                ) { Text(v.label, color = if (on) Pda.Blue else Pda.Dim, style = MaterialTheme.typography.labelSmall, maxLines = 1) }
+            }
         }
     }
 }
