@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>A routine keeper for Android that lives on your home screen.</b><br>
-  Dark, terminal-styled, PDA-inspired — with VS Code blue accents.
+  Dark, terminal-styled and PDA-inspired, with blue accents.
 </p>
 
 <p align="center">
@@ -31,11 +31,11 @@ Tasks and reminders are struck off with a **√** root-shaped check and a blue s
   <tr>
     <td align="center"><img src="docs/screenshots/widget.png" width="250"><br><sub>Home screen widget</sub></td>
     <td align="center"><img src="docs/screenshots/quickadd.png" width="250"><br><sub>Quick add from the widget</sub></td>
-    <td align="center"><img src="docs/screenshots/nownext.png" width="250"><br><sub>Routine · Now·Next</sub></td>
+    <td align="center"><img src="docs/screenshots/nownext.png" width="250"><br><sub>~/root · Now·Next</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/waterfall.png" width="250"><br><sub>Routine · Waterfall</sub></td>
-    <td align="center"><img src="docs/screenshots/routine.png" width="250"><br><sub>Routine · List with work hours</sub></td>
+    <td align="center"><img src="docs/screenshots/waterfall.png" width="250"><br><sub>~/root · Waterfall</sub></td>
+    <td align="center"><img src="docs/screenshots/routine.png" width="250"><br><sub>~/root · List with work hours</sub></td>
     <td align="center"><img src="docs/screenshots/blueprint.png" width="250"><br><sub>Blueprint</sub></td>
   </tr>
   <tr>
@@ -52,7 +52,7 @@ The app is designed to be used mostly through a full-page widget with three pane
 - **Tasks (top right)** — today's weekly tasks with a done count. Tasks carried over from an earlier day are tagged with the day they came from (e.g. `◂WED`).
 - **Reminders (bottom)** — today's one-off items plus a **+** button that opens a quick-add pop-up directly over the home screen.
 
-### Routine (in the app)
+### ~/root (the day view)
 - Browse past and upcoming days with **◀ ▶**; tap the date to jump back to today.
 - Four day views, switched with the tabs or by swiping sideways on the schedule: **List**, **Waterfall** (full-day timeline like the widget), **Now·Next** (current block with progress plus countdowns) and **Log** (the day as a terminal printout).
 - **Blueprint** is where you define the daily time blocks and weekly tasks that every day is built from.
@@ -131,7 +131,7 @@ app/src/main/java/com/whytshadow/rootine/
 ├── domain/    day planning: timeline, tasks, reminders, alarm events, 12h formatting
 ├── notify/    alarm scheduling, notifications, broadcast receivers
 ├── widget/    Glance widget + timeline renderer
-└── ui/        Compose screens (Routine day views, Blueprint, Settings), quick-add pop-up
+└── ui/        Compose screens (~/root day views, Blueprint, Settings), quick-add pop-up
 ```
 
 Early style explorations for the widget are in [`docs/design`](docs/design).

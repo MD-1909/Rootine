@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Rootine – swipe indicator mockups</title>
+<style>
+  :root { --blue:#3794FF; --teal:#4EC9B0; --dim:#94A3B5; --text:#E4E8EE; --border:#0E5A96; }
+  body { margin:0; background:#050608; color:#ccc; font-family:Segoe UI, sans-serif; padding:24px; }
+  h1 { color:#fff; font-weight:400; margin:0 0 4px; }
+  .row { display:flex; gap:40px; flex-wrap:wrap; }
+  .col { width:340px; display:flex; flex-direction:column; gap:8px; }
+  .label { color:#9cdcfe; font-size:15px; } .desc { color:#888; font-size:12px; min-height:34px; }
+  .phone { width:340px; height:560px; border-radius:30px; background:#05080C; box-shadow:0 0 0 2px #222; overflow:hidden; position:relative;
+           font-family:"JetBrains Mono", Consolas, monospace; color:var(--text); user-select:none; }
+  .nav { text-align:center; padding:18px 0 10px; } .nav b { color:#fff; font-size:15px; } .nav div { color:var(--blue); font-size:10px; }
+  .tabs { position:relative; display:flex; margin:0 14px 10px; border:1px solid var(--border); font-size:10px; }
+  .tabs span { flex:1; text-align:center; padding:8px 0; color:var(--dim); position:relative; z-index:1; transition:color .15s; }
+  .tabs span.on { color:var(--blue); }
+  .hl { position:absolute; top:0; bottom:0; width:25%; background:#0B2A47; box-shadow:inset 0 -2px 0 var(--blue); }
+  .hl.anim { transition:left .25s ease-out; }
+  .panel { margin:0 12px; height:400px; border:1px solid var(--border); background:rgba(8,14,22,.92); overflow:hidden; position:relative; cursor:grab; }
+  .panel:active { cursor:grabbing; }
+  .track { position:absolute; top:0; bottom:0; left:0; display:flex; }
+  .track.anim { transition:transform .25s ease-out; }
+  .page { width:314px; height:100%; padding:8px; box-sizing:border-box; flex:none; }
+  .hd { color:var(--blue); font-size:10px; letter-spacing:1px; border-bottom:1px dashed var(--border); padding-bottom:4px; margin-bottom:8px; display:flex; justify-content:space-between; }
+  .hd b { color:#fff; font-weight:400; }
+  .li { display:flex; gap:8px; padding:4px 0; } .li .bar { width:2px; background:var(--blue); } .li.nz .bar { background:var(--teal); }
+  .li .t { font-size:12px; } .li .s { font-size:9px; color:var(--blue); } .li.nz .s { color:var(--teal); }
+  .wf { position:relative; height:330px; } .hr { position:absolute; left:0; right:0; border-top:1px solid rgba(55,148,255,.15); font-size:8px; color:#7F95AD; }
+  .blk { position:absolute; left:40px; right:4px; font-size:10px; padding:2px 5px; border-left:3px solid var(--blue); background:rgba(55,148,255,.2); box-sizing:border-box; }
+  .blk.nz { border-color:var(--teal); background:rgba(78,201,176,.18); } .blk.o { border-color:#CE9178; background:rgba(206,145,120,.2); }
+  .big { border:1px solid var(--blue); background:rgba(55,148,255,.12); padding:10px; margin-bottom:10px; }
+  .log { font-size:10.5px; line-height:1.8; white-space:pre; color:var(--dim); } .log .c { color:var(--blue); } .log .n { color:var(--teal); }
+  .tip { position:absolute; bottom:10px; left:0; right:0; text-align:center; font-size:10px; color:#666; }
+  button { background:#0B2A47; color:var(--blue); border:1px solid var(--border); font-family:inherit; padding:6px 10px; cursor:pointer; }
+</style>
+</head>
+<body>
+<h1>Swipe indicator mockups</h1>
+<p style="margin:0 0 18px;color:#888">Drag sideways inside either schedule panel with your mouse, or press <b>Demo</b>. Release past about a third of the width to switch; otherwise it springs back.</p>
+<div class="row" id="row"></div>
+
+<template id="pages">
+  <div class="page"><div class="hd"><span>&gt; SCHEDULE</span><b>9 blocks</b></div>
+    <div class="li"><div class="bar"></div><div><div class="t">Cycling</div><div class="s">7:00–8:00 AM</div></div></div>
+    <div class="li"><div class="bar"></div><div><div class="t">Bath</div><div class="s">8:00–8:30 AM</div></div></div>
+    <div class="li nz"><div class="bar"></div><div><div class="t">Dhuhr</div><div class="s">Jamat 1:30 PM</div></div></div>
+    <div class="li"><div class="bar"></div><div><div class="t">Nap</div><div class="s">3:00–3:30 PM</div></div></div>
+    <div class="li nz"><div class="bar"></div><div><div class="t">Isha</div><div class="s">Jamat 8:10 PM</div></div></div>
+    <div class="li"><div class="bar"></div><div><div class="t">Ma Time</div><div class="s">9:30–10:00 PM</div></div></div>
+    <div class="li"><div class="bar"></div><div><div class="t">Reading</div><div class="s">10:00–11:00 PM</div></div></div>
+  </div>
+  <div class="page"><div class="hd"><span>&gt; SCHEDULE</span><b>9 blocks</b></div>
+    <div class="wf">
+      <div class="hr" style="top:0">7PM</div><div class="hr" style="top:82px">8PM</div><div class="hr" style="top:164px">9PM</div><div class="hr" style="top:246px">10PM</div>
+      <div class="blk nz" style="top:96px;height:26px">Isha · 8:10 PM</div>
+      <div class="blk" style="top:205px;height:40px">Ma Time <span style="opacity:.6">9:30–10:00 PM</span></div>
+      <div class="blk o" style="top:247px;height:82px">Reading<br><span style="opacity:.6">10:00–11:00 PM</span></div>
+    </div></div>
+  <div class="page"><div class="hd"><span>&gt; NOW</span><b>9 blocks</b></div>
+    <div class="big"><div style="font-size:9px;color:#FF5F5F">● FREE</div><div style="font-size:14px;margin-top:4px">Nothing scheduled right now</div></div>
+    <div style="display:flex;justify-content:space-between"><div><div style="font-size:9px;color:var(--teal)">NEXT · ISHA</div><div style="font-size:24px;color:#fff">3m</div></div>
+    <div style="text-align:right"><div style="font-size:9px;color:#6A9955">OFFLINE IN</div><div style="font-size:18px;color:#6A9955">1h 23m</div></div></div>
+  </div>
+  <div class="page"><div class="hd"><span>&gt; LOG</span><b>9 blocks</b></div>
+    <div class="log"><span class="c"> 7:00 AM</span>  Cycling ....... [done]
+<span class="c"> 8:00 AM</span>  Bath .......... [done]
+<span class="n"> 1:30 PM</span>  Dhuhr ......... [done]
+<span class="c"> 3:00 PM</span>  Nap ........... [done]
+<span class="n"> 8:10 PM</span>  Isha ..........
+<span class="c"> 9:30 PM</span>  Ma Time .......
+<span class="c">10:00 PM</span>  Reading .......</div></div>
+</template>
+
+<script>
+const VARIANTS = [
+  ['A · Content follows the finger', 'The panel slides with your finger and the next view peeks in from the edge. The tab highlight only jumps once you let go.', false],
+  ['B · A + sliding tab highlight', 'Same drag, and the highlight in the tab switcher glides along with your finger, landing on the next tab as the panel settles.', true],
+];
+const TABS = ['LIST', 'WATERFALL', 'NOW·NEXT', 'LOG'];
+const row = document.getElementById('row');
+const pagesHtml = document.getElementById('pages').innerHTML;
+
+for (const [name, desc, slide] of VARIANTS) {
+  const col = document.createElement('div'); col.className = 'col';
+  col.innerHTML = `<div class="label">${name}</div><div class="desc">${desc}</div>
+    <div class="phone"><div class="nav"><b>THU 31 DEC</b><div>~/root/today</div></div>
+      <div class="tabs"><div class="hl"></div>${TABS.map(t => `<span>${t}</span>`).join('')}</div>
+      <div class="panel"><div class="track">${pagesHtml}</div></div>
+      <div class="tip">← drag →</div></div>
+    <div><button>Demo</button></div>`;
+  row.appendChild(col);
+
+  const panel = col.querySelector('.panel'), track = col.querySelector('.track');
+  const hl = col.querySelector('.hl'), spans = [...col.querySelectorAll('.tabs span')];
+  const W = 314; let index = 0, startX = null, dx = 0;
+
+  function render(anim) {
+    track.classList.toggle('anim', anim); hl.classList.toggle('anim', anim);
+    track.style.transform = `translateX(${-index * W + dx}px)`;
+    const progress = slide ? index - dx / W : index;     // B: highlight tracks the drag
+    hl.style.left = `${Math.max(0, Math.min(3, progress)) * 25}%`;
+    const shown = Math.round(Math.max(0, Math.min(3, progress)));
+    spans.forEach((s, i) => s.classList.toggle('on', i === shown));
+  }
+  function release() {
+    if (dx < -W / 3 && index < 3) index++; else if (dx > W / 3 && index > 0) index--;
+    dx = 0; startX = null; render(true);
+  }
+  panel.addEventListener('pointerdown', e => { startX = e.clientX; panel.setPointerCapture(e.pointerId); });
+  panel.addEventListener('pointermove', e => {
+    if (startX === null) return;
+    dx = e.clientX - startX;
+    if ((index === 0 && dx > 0) || (index === 3 && dx < 0)) dx /= 3;   // rubber-band at the ends
+    render(false);
+  });
+  panel.addEventListener('pointerup', release);
+  spans.forEach((s, i) => s.addEventListener('click', () => { index = i; dx = 0; render(true); }));
+
+  // Demo: a slow drag left, pause mid-way, then release.
+  col.querySelector('button').addEventListener('click', async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    for (let k = 0; k <= 30; k++) { dx = -k * 6; render(false); await wait(20); }
+    await wait(700); release();
+  });
+  render(false);
+  col.panelApi = { set: (i, d) => { index = i; dx = d; render(false); } };
+}
+window.setFrame = (v, i, d) => row.children[v].panelApi.set(i, d);
+</script>
+</body>
+</html>

@@ -238,11 +238,12 @@ private fun DayNav(date: LocalDate, offset: Int, onShift: (Int) -> Unit, onToday
                 date.format(DateTimeFormatter.ofPattern("EEE dd MMM", Locale.ENGLISH)).uppercase(),
                 color = Color.White, style = MaterialTheme.typography.titleMedium,
             )
-            val rel = when (offset) {
-                0 -> "TODAY"; -1 -> "YESTERDAY"; 1 -> "TOMORROW"
-                else -> if (offset > 0) "IN $offset DAYS" else "${-offset} DAYS AGO"
+            // The day as a path under ~/root, e.g. ~/root/today or ~/root/2027-01-03.
+            val leaf = when (offset) {
+                0 -> "today"; -1 -> "yesterday"; 1 -> "tomorrow"
+                else -> date.toString()
             }
-            Mini(if (offset == 0) rel else "$rel · tap for today", if (offset == 0) Pda.Blue else Pda.Warn)
+            Mini(if (offset == 0) "~/root/$leaf" else "~/root/$leaf · tap for today", if (offset == 0) Pda.Blue else Pda.Warn)
         }
         NavArrow("▶") { onShift(1) }
     }

@@ -29,7 +29,7 @@ object TimelineRenderer {
     private const val BLUE = 0xFF3794FF.toInt()
     private const val TEAL = 0xFF4EC9B0.toInt()
     private const val RED = 0xFFFF5F5F.toInt()
-    /** Accent per overlap layer: VS Code blue, orange, yellow, purple (purple last, as work hours use it). */
+    /** Accent per overlap layer: blue, orange, yellow, purple (purple last, as work hours use it). */
     private val PALETTE = intArrayOf(BLUE, 0xFFCE9178.toInt(), 0xFFDCDCAA.toInt(), 0xFFC586C0.toInt())
 
     private fun withAlpha(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
