@@ -65,6 +65,10 @@ The app is designed to be used mostly through a full-page widget with three pane
 - Weekly tasks follow the end-of-day review setting above.
 - The day rolls over at midnight.
 
+## Install
+
+Download the latest APK from [Releases](https://github.com/MD-1909/Rootine/releases) and open it on your phone (allow installs from your browser or file manager when asked).
+
 ## Building
 
 Requirements: the Android SDK (API 36) and a **JDK 21** that Gradle can find.
@@ -82,6 +86,21 @@ org.gradle.java.installations.paths=/path/to/jdk-21
 ```
 
 After installing, open the app once (it asks for notification permission), then use **Pin widget** in the app or add the widget from your launcher. On Samsung and other aggressive battery managers, set Rootine's battery use to *Unrestricted* so alarms fire on time. The Settings screen shows the status of each permission.
+
+### Releases
+
+Releases are published by the **Release APK** workflow (Actions → Release APK → *Run workflow*). Enter a tag like `v1.2.0`; the workflow runs the unit tests, builds a signed APK with `versionName` 1.2.0 (`versionCode` = major·10000 + minor·100 + patch), and publishes it as a GitHub release with generated notes.
+
+Signing uses the repository secrets `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD` and `KEY_ALIAS`. To sign local builds with the same key, create a gitignored `keystore.properties` in the project root:
+
+```properties
+storeFile=/path/to/rootine-release.jks
+storePassword=...
+keyPassword=...
+keyAlias=rootine
+```
+
+Without it, builds fall back to the standard debug key.
 
 ## Tech
 
