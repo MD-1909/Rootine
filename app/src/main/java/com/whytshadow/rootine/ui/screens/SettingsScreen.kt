@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.whytshadow.rootine.data.AppState
 import com.whytshadow.rootine.data.Prayer
 import com.whytshadow.rootine.data.Repo
+import com.whytshadow.rootine.notify.Notifier
 import com.whytshadow.rootine.ui.Mini
 import com.whytshadow.rootine.ui.Panel
 import com.whytshadow.rootine.ui.SectionGap
@@ -103,6 +104,7 @@ fun SettingsScreen(state: AppState) {
                 context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             }
             ValueRow("Add widget to home", "PIN ›") { pinWidget(context) }
+            ValueRow("Test notifications", "SEND ›") { Notifier.postSamples(context) }
             Mini("// Rootine v${context.packageManager.getPackageInfo(context.packageName, 0).versionName}")
         } }
         Spacer(Modifier.height(24.dp))

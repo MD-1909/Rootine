@@ -44,7 +44,7 @@ class AlarmReceiver : BroadcastReceiver() {
             if (ev.kind == EventKind.REVIEW) {
                 val day = LocalDate.ofEpochDay(ev.refId!!.toLong())
                 val undone = undoneTasks(state, day)
-                if (undone.isNotEmpty()) Notifier.postReview(context, undone, day.toEpochDay())
+                if (undone.isNotEmpty()) Notifier.postReview(context, undone.map { it.task.title }, day.toEpochDay().toString())
             } else {
                 Notifier.post(context, ev)
             }
@@ -81,8 +81,9 @@ class ActionReceiver : BroadcastReceiver() {
                     Notifier.cancel(context, notifId.toInt())
                 }
                 REVIEW_MOVE, REVIEW_CANCEL -> {
-                    val day = LocalDate.ofEpochDay(extra.toLong())
-                    Repo.update { s -> s.resolveReview(undoneTasks(s, day), intent.action == REVIEW_MOVE, day) }
+                    extra.toLongOrNull()?.let { LocalDate.ofEpochDay(it) }?.let { day ->
+                        Repo.update { s -> s.resolveReview(undoneTasks(s, day), intent.action == REVIEW_MOVE, day) }
+                    }
                     Notifier.cancel(context, Notifier.REVIEW_ID)
                 }
             }

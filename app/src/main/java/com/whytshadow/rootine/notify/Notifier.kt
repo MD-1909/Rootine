@@ -9,7 +9,6 @@ import androidx.core.app.NotificationCompat
 import com.whytshadow.rootine.R
 import com.whytshadow.rootine.domain.AlarmEvent
 import com.whytshadow.rootine.domain.EventKind
-import com.whytshadow.rootine.domain.TaskOccurrence
 import com.whytshadow.rootine.ui.MainActivity
 
 object Notifier {
@@ -69,9 +68,10 @@ object Notifier {
         notify(context, id, b)
     }
 
-    fun postReview(context: Context, undone: List<TaskOccurrence>, epochDay: Long) {
+    /** [dayKey] is the epoch day the review covers; non-numeric keys (e.g. "test") make the actions no-ops. */
+    fun postReview(context: Context, undone: List<String>, dayKey: String) {
         val inbox = NotificationCompat.InboxStyle()
-        undone.forEach { inbox.addLine("▢ ${it.task.title}") }
+        undone.forEach { inbox.addLine("▢ $it") }
         val b = NotificationCompat.Builder(context, CH_REVIEW)
             .setSmallIcon(R.drawable.ic_stat_root)
             .setColor(ACCENT)
@@ -80,9 +80,17 @@ object Notifier {
             .setStyle(inbox)
             .setContentIntent(openApp(context, review = true))
             .setAutoCancel(true)
-            .addAction(0, "All → tomorrow", action(context, ActionReceiver.REVIEW_MOVE, "$epochDay", 11))
-            .addAction(0, "Cancel all", action(context, ActionReceiver.REVIEW_CANCEL, "$epochDay", 12))
+            .addAction(0, "All → tomorrow", action(context, ActionReceiver.REVIEW_MOVE, dayKey, 11))
+            .addAction(0, "Cancel all", action(context, ActionReceiver.REVIEW_CANCEL, dayKey, 12))
         notify(context, REVIEW_ID, b)
+    }
+
+    fun postSamples(context: Context) {
+        val now = System.currentTimeMillis()
+        post(context, AlarmEvent("test:namaz", now, EventKind.NAMAZ, "Asr", "Jamat in 15 min at 4:30 PM"))
+        post(context, AlarmEvent("test:sched", now, EventKind.SCHEDULE, "Gym", "In 10 min · 5:00–5:50 PM"))
+        post(context, AlarmEvent("test:rem", now, EventKind.REMINDER, "Package delivery", "Reminder", "test"))
+        postReview(context, listOf("Clean desk", "Laundry"), "test")
     }
 
     private fun notify(context: Context, id: Int, b: NotificationCompat.Builder) {

@@ -1,0 +1,106 @@
+<p align="center">
+  <img src="docs/logo.svg" width="180" alt="Rootine logo">
+</p>
+
+<p align="center">
+  <b>A routine keeper for Android that lives on your home screen.</b><br>
+  Dark, terminal-styled, PDA-inspired — with VS Code blue accents.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-10%2B-3794FF?logo=android&logoColor=white" alt="Android 10+">
+  <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-3794FF?logo=kotlin&logoColor=white" alt="Kotlin + Compose">
+  <img src="https://img.shields.io/badge/license-MIT-3794FF" alt="MIT license">
+</p>
+
+---
+
+Rootine keeps three kinds of things in front of you so nothing slips:
+
+| | What it is | Examples |
+|---|---|---|
+| **Schedule** | Fixed daily time blocks. Read-only on the widget. | Work, exercise, sleep, namaz |
+| **Tasks** | Untimed tasks that repeat on chosen weekdays. | A chore every Wednesday, something every day |
+| **Reminders** | One-off items for today, with an optional alert. | A delivery, an errand, a call to make |
+
+Tasks and reminders are struck off with a **√** root-shaped check.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/widget.png" width="260"><br><sub>Home screen widget</sub></td>
+    <td align="center"><img src="docs/screenshots/quickadd.png" width="260"><br><sub>Quick add from the widget</sub></td>
+    <td align="center"><img src="docs/screenshots/today.png" width="260"><br><sub>Today</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/routine.png" width="260"><br><sub>Routine setup</sub></td>
+    <td align="center"><img src="docs/screenshots/settings.png" width="260"><br><sub>Settings</sub></td>
+    <td></td>
+  </tr>
+</table>
+
+## Features
+
+### Home screen widget
+The app is designed to be used mostly through a full-page widget with three panels:
+- **Schedule (top left)** — a 4-hour timeline: the current hour plus the next three. A red **NOW** line tracks the time and elapsed time is dimmed. Overlapping blocks share the full width and are layered with distinct colours, so titles are never squeezed into narrow columns.
+- **Tasks (top right)** — today's weekly tasks with a done count. Tasks carried over from an earlier day are tagged with the day they came from (e.g. `◂WED`).
+- **Reminders (bottom)** — today's one-off items plus a **+** button that opens a quick-add pop-up directly over the home screen.
+
+### Namaz (optional)
+- A single toggle in Settings turns off everything namaz-related.
+- Jamat times for all five prayers, plus an optional **Jumu'ah** time that replaces Dhuhr on Fridays.
+- Notifications a configurable number of minutes before jamat (15 by default).
+- Namaz blocks appear on the timeline automatically, in teal.
+
+### Notifications
+- Each schedule block can have its own alert, either at the start time or X minutes before.
+- Reminders can have a date and time; the notification has a **√ Done** action.
+- **End-of-day review** (optional, 9 PM by default): lists unfinished weekly tasks and lets you move them to tomorrow or cancel them, all at once from the notification or one by one in the app. When it's off, missed tasks are simply missed.
+- Alarms use exact scheduling and survive reboots, time changes and time zone changes.
+
+### Carry-over rules
+- Struck-off reminders disappear the next day; unfinished ones carry over until done.
+- Weekly tasks follow the end-of-day review setting above.
+- The day rolls over at midnight.
+
+## Building
+
+Requirements: the Android SDK (API 36) and a **JDK 21** that Gradle can find.
+
+```sh
+./gradlew assembleDebug                    # build
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest                # unit tests
+```
+
+Gradle picks the JDK through `gradle/gradle-daemon-jvm.properties`, so your shell's `JAVA_HOME` can point to a newer JDK. If your JDK 21 isn't auto-detected, add its path to `~/.gradle/gradle.properties`:
+
+```properties
+org.gradle.java.installations.paths=/path/to/jdk-21
+```
+
+After installing, open the app once (it asks for notification permission), then use **Pin widget** in the app or add the widget from your launcher. On Samsung and other aggressive battery managers, set Rootine's battery use to *Unrestricted* so alarms fire on time. The Settings screen shows the status of each permission.
+
+## Tech
+
+- **Kotlin**, **Jetpack Compose** (app) and **Jetpack Glance** (widget)
+- The timeline is drawn on a `Canvas` into a bitmap so the widget keeps its terminal look
+- State is stored as a single JSON file (`kotlinx.serialization`) behind a `StateFlow`; every change reschedules alarms and refreshes the widget
+- `AlarmManager` exact alarms for notifications, plus a light 5-minute tick to keep the widget current
+
+```
+app/src/main/java/com/whytshadow/rootine/
+├── data/      models, JSON repository, state actions
+├── domain/    day planning: timeline, tasks, reminders, alarm events, 12h formatting
+├── notify/    alarm scheduling, notifications, broadcast receivers
+├── widget/    Glance widget + timeline renderer
+└── ui/        Compose screens (Today, Routine, Settings) and the quick-add pop-up
+```
+
+Early style explorations for the widget are in [`docs/design`](docs/design).
+
+## License
+
+[MIT](LICENSE)
