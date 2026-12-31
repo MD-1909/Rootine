@@ -1,0 +1,146 @@
+package com.whytshadow.rootine.domain
+
+import com.whytshadow.rootine.data.AppState
+import com.whytshadow.rootine.data.Deferral
+import com.whytshadow.rootine.data.Prayer
+import com.whytshadow.rootine.data.Reminder
+import com.whytshadow.rootine.data.WeeklyTask
+import com.whytshadow.rootine.data.occurrenceKey
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
+enum class EntryKind { SCHEDULE, NAMAZ }
+
+data class TimelineEntry(
+    val id: String,
+    val title: String,
+    val start: LocalDateTime,
+    val end: LocalDateTime,
+    val kind: EntryKind,
+)
+
+data class TaskOccurrence(
+    val task: WeeklyTask,
+    val originDay: LocalDate,
+    val done: Boolean,
+    /** Non-null when this occurrence was moved here from an earlier day. */
+    val movedFrom: LocalDate?,
+) {
+    val key get() = occurrenceKey(task.id, originDay.toEpochDay())
+}
+
+enum class EventKind { NAMAZ, SCHEDULE, REMINDER, REVIEW }
+
+data class AlarmEvent(
+    val id: String,
+    val at: Long,
+    val kind: EventKind,
+    val title: String,
+    val text: String,
+    val refId: String? = null,
+)
+
+fun LocalDate.at(minute: Int): LocalDateTime = atTime(LocalTime.of(minute / 60, minute % 60))
+
+fun fmt(minute: Int) = "%02d:%02d".format(minute / 60, minute % 60)
+
+fun prayersFor(state: AppState, day: LocalDate): List<Pair<Prayer, Int>> {
+    val n = state.namaz
+    if (!n.enabled) return emptyList()
+    val friday = day.dayOfWeek == DayOfWeek.FRIDAY && n.jumuahEnabled
+    return listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA).mapNotNull { p ->
+        if (p == Prayer.DHUHR && friday) Prayer.JUMUAH to n.jumuah
+        else n.jamat[p.name]?.let { p to it }
+    }
+}
+
+/** All schedule + namaz blocks overlapping [from, to), handling blocks that cross midnight. */
+fun timeline(state: AppState, from: LocalDateTime, to: LocalDateTime): List<TimelineEntry> {
+    val out = mutableListOf<TimelineEntry>()
+    var day = from.toLocalDate().minusDays(1)
+    while (!day.isAfter(to.toLocalDate())) {
+        for (s in state.schedule) {
+            val start = day.at(s.start)
+            var end = day.at(s.end)
+            if (!end.isAfter(start)) end = end.plusDays(1)
+            if (s.end == s.start) end = start.plusMinutes(1)
+            out += TimelineEntry("${s.id}@$day", s.title, start, end, EntryKind.SCHEDULE)
+        }
+        for ((p, m) in prayersFor(state, day)) {
+            val start = day.at(m)
+            out += TimelineEntry(
+                "${p.name}@$day", p.label, start,
+                start.plusMinutes(state.namaz.durationMinutes.coerceAtLeast(5).toLong()), EntryKind.NAMAZ,
+            )
+        }
+        day = day.plusDays(1)
+    }
+    return out.filter { it.end.isAfter(from) && it.start.isBefore(to) }.sortedBy { it.start }
+}
+
+fun tasksFor(state: AppState, day: LocalDate): List<TaskOccurrence> {
+    val epoch = day.toEpochDay()
+    val movedAway = state.deferrals.filter { it.originDay == epoch }.map { it.taskId }.toSet()
+    val native = state.weekly
+        .filter { day.dayOfWeek.value in it.days && it.id !in movedAway }
+        .map { TaskOccurrence(it, day, occurrenceKey(it.id, epoch) in state.weeklyDone, null) }
+    val moved = state.deferrals.filter { it.toDay == epoch }.mapNotNull { d ->
+        val task = state.weekly.find { it.id == d.taskId } ?: return@mapNotNull null
+        val origin = LocalDate.ofEpochDay(d.originDay)
+        TaskOccurrence(task, origin, occurrenceKey(task.id, d.originDay) in state.weeklyDone, origin)
+    }
+    return (moved + native).filter { it.key !in state.weeklyCancelled }
+}
+
+fun remindersFor(state: AppState, day: LocalDate): List<Reminder> {
+    val epoch = day.toEpochDay()
+    return state.reminders
+        .filter { (it.doneDay == null && it.createdDay <= epoch) || it.doneDay == epoch }
+        .sortedWith(compareBy<Reminder> { it.doneDay != null }.thenBy { it.remindAt ?: Long.MAX_VALUE })
+}
+
+fun undoneTasks(state: AppState, day: LocalDate) = tasksFor(state, day).filter { !it.done }
+
+/** Moves an occurrence to the following day; re-deferring updates the existing record. */
+fun AppState.defer(occ: TaskOccurrence, toDay: LocalDate): AppState {
+    val origin = occ.originDay.toEpochDay()
+    val rest = deferrals.filterNot { it.taskId == occ.task.id && it.originDay == origin }
+    return copy(deferrals = rest + Deferral(occ.task.id, origin, toDay.toEpochDay()))
+}
+
+/** Notification events with fire time in (afterMillis, untilMillis]. */
+fun events(state: AppState, afterMillis: Long, untilMillis: Long, zone: ZoneId): List<AlarmEvent> {
+    val out = mutableListOf<AlarmEvent>()
+    fun millis(t: LocalDateTime) = t.atZone(zone).toInstant().toEpochMilli()
+    val startDay = Instant.ofEpochMilli(afterMillis).atZone(zone).toLocalDate().minusDays(1)
+    val endDay = Instant.ofEpochMilli(untilMillis).atZone(zone).toLocalDate().plusDays(1)
+    var day = startDay
+    while (!day.isAfter(endDay)) {
+        val lead = state.namaz.leadMinutes.toLong()
+        for ((p, m) in prayersFor(state, day)) {
+            val at = millis(day.at(m).minusMinutes(lead))
+            val text = if (lead == 0L) "Jamat now (${fmt(m)})" else "Jamat in $lead min at ${fmt(m)}"
+            out += AlarmEvent("namaz:${p.name}:$day", at, EventKind.NAMAZ, p.label, text)
+        }
+        for (s in state.schedule.filter { it.notify }) {
+            val at = millis(day.at(s.start).minusMinutes(s.notifyBefore.toLong()))
+            val text = if (s.notifyBefore == 0) "Starting now · ${fmt(s.start)}–${fmt(s.end)}"
+            else "In ${s.notifyBefore} min · ${fmt(s.start)}–${fmt(s.end)}"
+            out += AlarmEvent("sched:${s.id}:$day", at, EventKind.SCHEDULE, s.title, text, s.id)
+        }
+        if (state.review.enabled) {
+            out += AlarmEvent("review:$day", millis(day.at(state.review.time)), EventKind.REVIEW,
+                "End-of-day review", "", day.toEpochDay().toString())
+        }
+        day = day.plusDays(1)
+    }
+    for (r in state.reminders) {
+        val at = r.remindAt ?: continue
+        if (r.doneDay == null) out += AlarmEvent("rem:${r.id}", at, EventKind.REMINDER, r.title, "Reminder", r.id)
+    }
+    return out.filter { it.at in (afterMillis + 1)..untilMillis }.sortedBy { it.at }
+}

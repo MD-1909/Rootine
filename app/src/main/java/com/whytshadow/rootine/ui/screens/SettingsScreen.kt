@@ -1,0 +1,111 @@
+package com.whytshadow.rootine.ui.screens
+
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.content.Intent
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.whytshadow.rootine.data.AppState
+import com.whytshadow.rootine.data.Prayer
+import com.whytshadow.rootine.data.Repo
+import com.whytshadow.rootine.ui.Mini
+import com.whytshadow.rootine.ui.Panel
+import com.whytshadow.rootine.ui.SectionGap
+import com.whytshadow.rootine.ui.Stepper
+import com.whytshadow.rootine.ui.SwitchRow
+import com.whytshadow.rootine.ui.TimeRow
+import com.whytshadow.rootine.ui.ValueRow
+import com.whytshadow.rootine.ui.pinWidget
+import com.whytshadow.rootine.ui.theme.Pda
+
+@Composable
+fun SettingsScreen(state: AppState) {
+    val context = LocalContext.current
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
+    val n = state.namaz
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
+        Text("CONFIG", style = MaterialTheme.typography.titleLarge, color = Pda.Blue)
+        Mini("// system parameters")
+        SectionGap()
+
+        Panel("NAMAZ") {
+            SwitchRow("Namaz features", n.enabled, sub = "Timeline blocks + jamat alerts") { on ->
+                Repo.launchUpdate { it.copy(namaz = it.namaz.copy(enabled = on)) }
+            }
+            if (n.enabled) {
+                Mini("// JAMAT TIMINGS", Pda.Teal)
+                listOf(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA).forEach { p ->
+                    TimeRow(p.label, n.jamat[p.name] ?: 0) { m ->
+                        Repo.launchUpdate { it.copy(namaz = it.namaz.copy(jamat = it.namaz.jamat + (p.name to m))) }
+                    }
+                }
+                SwitchRow("Jumu'ah on Fridays", n.jumuahEnabled, sub = "Replaces Dhuhr on Friday") { on ->
+                    Repo.launchUpdate { it.copy(namaz = it.namaz.copy(jumuahEnabled = on)) }
+                }
+                if (n.jumuahEnabled) TimeRow("Jumu'ah", n.jumuah) { m ->
+                    Repo.launchUpdate { it.copy(namaz = it.namaz.copy(jumuah = m)) }
+                }
+                Stepper("Alert before", n.leadMinutes, "m", 5, 0..120) { v ->
+                    Repo.launchUpdate { it.copy(namaz = it.namaz.copy(leadMinutes = v)) }
+                }
+                Stepper("Block length", n.durationMinutes, "m", 5, 5..90) { v ->
+                    Repo.launchUpdate { it.copy(namaz = it.namaz.copy(durationMinutes = v)) }
+                }
+            }
+        }
+        SectionGap()
+
+        Panel("END-OF-DAY REVIEW") {
+            SwitchRow(
+                "Review unfinished tasks", state.review.enabled,
+                sub = if (state.review.enabled) "Asks to move undone weekly tasks to tomorrow or cancel"
+                else "Off: missed weekly tasks are simply missed",
+            ) { on -> Repo.launchUpdate { it.copy(review = it.review.copy(enabled = on)) } }
+            if (state.review.enabled) TimeRow("Review time", state.review.time) { m ->
+                Repo.launchUpdate { it.copy(review = it.review.copy(time = m)) }
+            }
+        }
+        SectionGap()
+
+        key(resumes) { Panel("SYSTEM") {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            val am = context.getSystemService(AlarmManager::class.java)
+            val pm = context.getSystemService(PowerManager::class.java)
+            ValueRow("Notifications", if (nm.areNotificationsEnabled()) "OK" else "OFF ›") {
+                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+            }
+            ValueRow("Exact alarms", if (am.canScheduleExactAlarms()) "OK" else "OFF ›") {
+                context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
+            }
+            ValueRow("Battery unrestricted", if (pm.isIgnoringBatteryOptimizations(context.packageName)) "OK" else "NO ›") {
+                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            }
+            ValueRow("Add widget to home", "PIN ›") { pinWidget(context) }
+            Mini("// Rootine v${context.packageManager.getPackageInfo(context.packageName, 0).versionName}")
+        } }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+

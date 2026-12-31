@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Rootine – widget style mockups</title>
+<style>
+  :root { --blue:#007ACC; --blue2:#3794FF; --bg:#0b0d10; }
+  body { margin:0; background:#050608; color:#ccc; font-family:Segoe UI, sans-serif; padding:24px; }
+  h1 { color:#fff; font-weight:400; margin:0 0 6px; }
+  .row { display:flex; gap:28px; align-items:flex-start; }
+  .col { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .label { font-size:15px; color:#9cdcfe; }
+  .phone { width:360px; height:740px; border-radius:36px; background:#000; padding:14px; box-sizing:border-box;
+           box-shadow:0 0 0 2px #222, 0 10px 40px #000; position:relative; overflow:hidden; }
+  .wall { position:absolute; inset:14px; border-radius:24px; background:radial-gradient(circle at 30% 20%, #10243a, #04070b 70%); }
+  .w { position:absolute; inset:46px 22px 22px 22px; display:grid; grid-template-columns:1.35fr 1fr; grid-template-rows:1.55fr 1fr; gap:8px; }
+  .sb { position:absolute; top:22px; left:34px; right:34px; display:flex; justify-content:space-between; font-size:11px; color:#ddd; }
+  .rt { width:16px; height:16px; flex:none; }
+  .item { display:flex; align-items:center; gap:7px; padding:5px 0; }
+  .done .txt { text-decoration:line-through; opacity:.45; }
+
+  /* ---------- A: Monospace terminal ---------- */
+  .A { font-family:"JetBrains Mono", Consolas, monospace; }
+  .A .p { position:relative; background:rgba(8,14,22,.92); border:1px solid #0e5a96; box-shadow:0 0 8px rgba(0,122,204,.45), inset 0 0 12px rgba(0,122,204,.15);
+          border-radius:4px; padding:8px; overflow:hidden; }
+  .A .p::after { content:""; position:absolute; inset:0; pointer-events:none;
+          background:repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px); }
+  .A .hd { font-size:10px; color:var(--blue2); letter-spacing:1px; border-bottom:1px dashed #0e5a96; padding-bottom:4px; margin-bottom:4px; display:flex; justify-content:space-between; }
+  .A .hd b { color:#fff; font-weight:400; }
+  .A .tl { position:relative; height:calc(100% - 22px); }
+  .A .hr { position:absolute; left:0; right:0; border-top:1px solid rgba(55,148,255,.18); font-size:9px; color:#5c7a99; }
+  .A .ev { position:absolute; left:34px; right:2px; border-left:2px solid var(--blue2); background:rgba(0,122,204,.18); font-size:10px; color:#d4e9ff; padding:2px 4px; box-sizing:border-box; }
+  .A .ev.nz { border-color:#4ec9b0; background:rgba(78,201,176,.14); color:#c8fff2; }
+  .A .now { position:absolute; left:28px; right:0; border-top:1px solid #ff5f5f; box-shadow:0 0 6px #ff5f5f; }
+  .A .now::before { content:"NOW"; position:absolute; left:-28px; top:-6px; font-size:8px; color:#ff8080; }
+  .A .item { font-size:11px; color:#d4d4d4; border-bottom:1px solid rgba(55,148,255,.08); }
+  .A .od { color:#ce9178; font-size:9px; }
+  .A .bot { grid-column:1 / span 2; }
+  .A .add { position:absolute; right:8px; bottom:8px; width:32px; height:32px; border:1px solid var(--blue2); color:var(--blue2); display:flex; align-items:center; justify-content:center; font-size:20px; box-shadow:0 0 10px rgba(55,148,255,.6); background:#06121f; }
+
+  /* ---------- B: Clean futuristic ---------- */
+  .B { font-family:"Segoe UI", Inter, sans-serif; }
+  .B .p { background:rgba(14,16,19,.94); border:1px solid #2a2f36; padding:10px; overflow:hidden; position:relative; }
+  .B .p::before { content:""; position:absolute; left:0; top:0; width:18px; height:2px; background:var(--blue); }
+  .B .hd { font-size:10px; color:#8a939e; letter-spacing:2px; text-transform:uppercase; margin-bottom:6px; display:flex; justify-content:space-between; }
+  .B .hd b { color:var(--blue2); font-weight:600; }
+  .B .tl { position:relative; height:calc(100% - 22px); }
+  .B .hr { position:absolute; left:0; right:0; border-top:1px solid #20252b; font-size:9px; color:#5d6670; }
+  .B .ev { position:absolute; left:34px; right:0; background:#13263a; border-left:2px solid var(--blue); font-size:11px; color:#e6edf3; padding:3px 6px; box-sizing:border-box; }
+  .B .ev.nz { background:#10302b; border-color:#3fb68b; }
+  .B .now { position:absolute; left:30px; right:0; border-top:1px solid var(--blue2); }
+  .B .now::before { content:""; position:absolute; left:-4px; top:-4px; width:7px; height:7px; background:var(--blue2); transform:rotate(45deg); }
+  .B .item { font-size:12px; color:#e6edf3; }
+  .B .od { color:#d29922; font-size:10px; }
+  .B .bot { grid-column:1 / span 2; }
+  .B .add { position:absolute; right:10px; bottom:10px; width:34px; height:34px; background:var(--blue); color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:300; }
+
+  /* ---------- C: Heavy retro LCD PDA ---------- */
+  .C { font-family:"OCR A Extended", "Lucida Console", monospace; }
+  .C .w { inset:40px 16px 16px 16px; padding:10px; background:linear-gradient(#1c2026,#0d0f12); border:3px solid #2b3038; border-radius:14px; box-shadow:inset 0 0 0 2px #000, 0 0 0 1px #3a4250; }
+  .C .w::before { content:"ROOTINE PDA-1 ◦ ◦ ◦"; position:absolute; top:-1px; left:14px; font-size:8px; color:#6b7685; letter-spacing:2px; }
+  .C .p { background:#071a2b; border:2px solid #000; border-radius:4px; padding:7px; position:relative; overflow:hidden;
+          box-shadow:inset 0 0 18px rgba(0,0,0,.9), inset 0 0 0 1px #0e3a5f; }
+  .C .p::after { content:""; position:absolute; inset:0; pointer-events:none;
+          background-image:linear-gradient(rgba(0,0,0,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.35) 1px, transparent 1px); background-size:3px 3px; }
+  .C .hd { font-size:10px; color:#071a2b; background:#3794ff; padding:1px 4px; margin:-7px -7px 5px; display:flex; justify-content:space-between; text-shadow:none; }
+  .C .tl { position:relative; height:calc(100% - 18px); }
+  .C .hr { position:absolute; left:0; right:0; border-top:1px dotted #1d5d93; font-size:9px; color:#4aa3ff; }
+  .C .ev { position:absolute; left:34px; right:0; border:1px solid #4aa3ff; color:#9fd0ff; font-size:10px; padding:2px 4px; box-sizing:border-box; text-shadow:0 0 4px #3794ff; }
+  .C .ev.nz { border-style:double; border-width:3px; }
+  .C .now { position:absolute; left:28px; right:0; border-top:2px solid #9fd0ff; box-shadow:0 0 6px #3794ff; }
+  .C .now::before { content:"▶"; position:absolute; left:-10px; top:-8px; font-size:10px; color:#9fd0ff; }
+  .C .item { font-size:11px; color:#9fd0ff; text-shadow:0 0 4px #3794ff; }
+  .C .od { color:#ffcf5c; font-size:9px; }
+  .C .bot { grid-column:1 / span 2; }
+  .C .add { position:absolute; right:8px; bottom:8px; width:30px; height:30px; border:2px solid #9fd0ff; border-radius:50%; color:#9fd0ff; display:flex; align-items:center; justify-content:center; font-size:18px; background:#0b2742; box-shadow:0 2px 0 #000; }
+</style>
+</head>
+<body>
+<h1><svg width="120" height="44" viewBox="0 0 120 44" style="vertical-align:middle"><path d="M4 26 L11 23 L18 38 L29 6 L114 6" fill="none" stroke="#3794FF" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><text x="38" y="36" fill="#fff" font-family="Consolas, monospace" font-size="26">ine</text></svg> &nbsp;widget style mockups</h1>
+<p style="margin:0 0 20px;color:#888">Same data in each. Thursday 31 Dec, 14:58. Window: current hour + next 3 (14:00–18:00). Green/double = namaz. Root-tick = strike-off button.</p>
+
+<div class="row" id="row"></div>
+
+<template id="tpl">
+  <div class="phone"><div class="wall"></div>
+    <div class="sb"><span>14:58</span><span>5G ▮▮▮ 82%</span></div>
+    <div class="w">
+      <div class="p">
+        <div class="hd"><span>{H1}</span><b>14:00–18:00</b></div>
+        <div class="tl">
+          <div class="hr" style="top:0%">14</div><div class="hr" style="top:25%">15</div>
+          <div class="hr" style="top:50%">16</div><div class="hr" style="top:75%">17</div>
+          <div class="ev" style="top:0%;height:24%">Deep work<br><span style="opacity:.6">14:00–15:00</span></div>
+          <div class="ev nz" style="top:34%;height:8%">Asr · jamat 15:20</div>
+          <div class="ev" style="top:43%;height:13%">Lunch walk</div>
+          <div class="ev nz" style="top:70%;height:6%">Maghrib · 17:45</div>
+          <div class="ev" style="top:77%;height:23%">Exercise<br><span style="opacity:.6">17:50–18:50</span></div>
+          <div class="now" style="top:24.2%"></div>
+        </div>
+      </div>
+      <div class="p">
+        <div class="hd"><span>{H2}</span><b>3/4</b></div>
+        {ITEM:Water plants:0}
+        {ITEM:Iron clothes:1}
+        {ITEM:Call parents:0}
+        <div class="item"><svg class="rt" viewBox="0 0 24 24">{RT0}</svg><span class="txt">Oil hair <span class="od">◂WED overdue</span></span></div>
+      </div>
+      <div class="p bot">
+        <div class="hd"><span>{H3}</span><b>3</b></div>
+        <div class="item"><svg class="rt" viewBox="0 0 24 24">{RT0}</svg><span class="txt">Package delivery <span class="od">17:00 ⏰</span></span></div>
+        {ITEM:Clean fridge:1}
+        {ITEM:Buy groceries — milk, eggs:0}
+        <div class="add">+</div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  const RT0 = '<rect x="1.5" y="1.5" width="21" height="21" fill="none" stroke="currentColor" stroke-opacity=".45"/>';
+  const RT1 = '<path d="M3 13 L6.5 11.5 L10 19 L15 4 L22 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+  const styles = [
+    {k:'A', name:'A — Monospace terminal (scanlines, glow, terminal headers)', h:['> SCHEDULE','> TASKS','> REMINDERS'], c:'#3794FF'},
+    {k:'B', name:'B — Clean futuristic (sharp, thin lines, no effects)',     h:['Schedule','Today','Reminders'], c:'#3794FF'},
+    {k:'C', name:'C — Heavy retro LCD / PDA (bezel, pixel grid)',           h:['SCHED','TASKS','MEMO'], c:'#9fd0ff'},
+  ];
+  const tpl = document.getElementById('tpl').innerHTML;
+  const row = document.getElementById('row');
+  for (const s of styles) {
+    let h = tpl.replace('{H1}', s.h[0]).replace('{H2}', s.h[1]).replace('{H3}', s.h[2]);
+    h = h.replace(/\{ITEM:([^:}]+):(\d)\}/g, (_, t, d) =>
+      `<div class="item ${d==='1'?'done':''}"><svg class="rt" viewBox="0 0 24 24" style="color:${s.c}">${d==='1'?RT1:RT0}</svg><span class="txt">${t}</span></div>`);
+    h = h.replaceAll('{RT0}', RT0);
+    const col = document.createElement('div'); col.className = 'col';
+    col.innerHTML = `<div class="label">${s.name}</div><div class="${s.k}">${h}</div>`;
+    col.querySelectorAll('.rt').forEach(e => { if (!e.style.color) e.style.color = s.c; });
+    row.appendChild(col);
+  }
+</script>
+</body>
+</html>
