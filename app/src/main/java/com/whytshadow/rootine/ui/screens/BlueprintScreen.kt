@@ -47,7 +47,7 @@ fun BlueprintScreen(state: AppState) {
     var editWeekly by remember { mutableStateOf<WeeklyTask?>(null) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-        Text("BLUEPRINT", style = MaterialTheme.typography.titleLarge, color = Pda.Blue)
+        Text("./blueprint", style = MaterialTheme.typography.titleLarge, color = Pda.Blue)
         Mini("// the template every day is built from")
         SectionGap()
 
