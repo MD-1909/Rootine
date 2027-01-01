@@ -12,6 +12,7 @@ class RootineApp : Application() {
         Repo.init(this)
         Notifier.createChannels(this)
         Updater.createChannel(this)
+        Updater.clearStaleNotification(this)
         Repo.scope.launch {
             Repo.prune()
             Repo.refresh()

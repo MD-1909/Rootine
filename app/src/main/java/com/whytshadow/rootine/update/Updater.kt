@@ -133,6 +133,14 @@ object Updater {
         if (nm.areNotificationsEnabled()) nm.notify(NOTIF_ID, n)
     }
 
+    /** Removes a leftover "update available" notification once that version (or newer) is installed. */
+    fun clearStaleNotification(context: Context) {
+        val notified = prefs(context).getString("notified", null) ?: return
+        if (!isNewer(notified, installedVersion(context))) {
+            context.getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
+        }
+    }
+
     /** Android requires "Install unknown apps" to be allowed for Rootine before it can install its own update. */
     fun canInstall(context: Context) = context.packageManager.canRequestPackageInstalls()
 
@@ -209,7 +217,10 @@ class InstallResultReceiver : BroadcastReceiver() {
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
                 context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
-            PackageInstaller.STATUS_SUCCESS -> Updater.status.value = Updater.Status.Idle
+            PackageInstaller.STATUS_SUCCESS -> {
+                Updater.status.value = Updater.Status.Idle
+                Updater.clearStaleNotification(context)
+            }
             else -> Updater.status.value = Updater.Status.Failed(
                 intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Install was cancelled or failed."
             )
