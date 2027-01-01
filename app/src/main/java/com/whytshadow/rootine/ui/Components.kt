@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
@@ -127,20 +128,55 @@ fun RootCheck(done: Boolean, onClick: () -> Unit) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CheckItem(done: Boolean, title: String, tag: String?, onToggle: () -> Unit, onLongClick: (() -> Unit)? = null) {
+    if (done) {
+        DoneItem(title, tag, Modifier.combinedClickable(onClick = onToggle, onLongClick = onLongClick))
+        return
+    }
     Row(
         Modifier.fillMaxWidth().combinedClickable(onClick = onToggle, onLongClick = onLongClick),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
-        RootCheck(done, onToggle)
+        RootCheck(false, onToggle)
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-            Text(
-                title,
-                color = if (done) Pda.Dim else Pda.Text,
-                textDecoration = if (done) TextDecoration.LineThrough else null,
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Text(title, color = Pda.Text, style = MaterialTheme.typography.bodyLarge)
             if (tag != null) Text(tag, color = Pda.Warn, style = MaterialTheme.typography.labelSmall)
         }
+    }
+}
+
+/** Struck-off row: a small √ whose bar carries on as the strike through the title, then through each wrapped line. */
+@Composable
+private fun DoneItem(title: String, tag: String?, modifier: Modifier) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val textStart = 40.dp
+    val textTop = 6.dp
+    Column(
+        modifier.fillMaxWidth().drawWithContent {
+            drawContent()
+            val l = layout ?: return@drawWithContent
+            val x0 = textStart.toPx()
+            val y0 = textTop.toPx()
+            val strike = { line: Int -> y0 + l.getLineBaseline(line) - l.layoutInput.style.fontSize.toPx() * 0.3f }
+            val stroke = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val mid = strike(0)
+            val u = 1.dp.toPx()
+            drawPath(Path().apply {
+                moveTo(10 * u, mid + 6 * u); lineTo(15 * u, mid + 3.5f * u); lineTo(19.5f * u, mid + 13 * u); lineTo(26 * u, mid)
+                lineTo(x0 + l.getLineRight(0) + 2 * u, mid)
+            }, Pda.Blue, style = stroke)
+            for (line in 1 until l.lineCount) {
+                val y = strike(line)
+                drawLine(Pda.Blue, Offset(x0 + l.getLineLeft(line), y), Offset(x0 + l.getLineRight(line) + 2 * u, y), stroke.width, StrokeCap.Round)
+            }
+        }
+    ) {
+        Text(
+            title, color = Pda.Dim, style = MaterialTheme.typography.bodyLarge,
+            onTextLayout = { layout = it },
+            modifier = Modifier.padding(start = textStart, top = textTop, bottom = if (tag == null) 10.dp else 0.dp),
+        )
+        if (tag != null) Text(tag, color = Pda.Warn, style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(start = textStart, bottom = 6.dp))
     }
 }
 

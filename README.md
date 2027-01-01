@@ -23,7 +23,7 @@ Rootine keeps three kinds of things in front of you so nothing slips, with work,
 | **Tasks** | Untimed tasks that repeat on chosen weekdays. | A chore every Wednesday, something every day |
 | **Reminders** | One-off items for today, with an optional alert. | A delivery, an errand, a call to make |
 
-Tasks and reminders are struck off by tapping anywhere on the row, shown with a **√** root-shaped check and a blue strike-through. In the app, long-press a reminder to edit it.
+Tasks and reminders are struck off by tapping anywhere on the row, shown with a small **√** whose bar carries on as the strike-through. Long titles wrap onto extra lines. In the app, long-press a reminder to edit it.
 
 ## Screenshots
 
@@ -47,10 +47,10 @@ Tasks and reminders are struck off by tapping anywhere on the row, shown with a 
 ## Features
 
 ### Home screen widget
-The app is designed to be used mostly through a full-page widget with three panels:
-- **Schedule (top left)** — a 4-hour timeline: the current hour plus the next three. A red **NOW** line tracks the time and elapsed time is dimmed. Overlapping blocks share the full width and are layered; blocks that overlap or touch always get different colours, and every title stays visible. **▲ / ▼** shift the window 2 hours to look back or ahead; it snaps back to now after a minute idle (or tap the orange **↺** range).
-- **Tasks (top right)** — today's weekly tasks with a done count. Tasks carried over from an earlier day are tagged with the day they came from (e.g. `◂WED`).
-- **Reminders (bottom)** — today's one-off items plus a **+** button that opens a quick-add pop-up directly over the home screen.
+The app is designed to be used mostly through a full-page widget: the schedule across the top, tasks and reminders side by side below.
+- **Schedule (top)** — a 4-hour timeline: the current hour plus the next three. A red **NOW** line tracks the time and elapsed time is dimmed. Overlapping blocks share the full width and are layered; blocks that overlap or touch always get different colours, and every title stays visible. **▲ / ▼** shift the window 2 hours to look back or ahead; it snaps back to now after a minute idle (or tap the orange **↺** range).
+- **Tasks (bottom left)** — today's weekly tasks with a done count. Tasks carried over from an earlier day are tagged with the day they came from (e.g. `◂WED`).
+- **Reminders (bottom right)** — today's one-off items plus a **+** button that opens a quick-add pop-up directly over the home screen.
 
 ### ~/root/ine (the day view)
 - Browse past and upcoming days with **◀ ▶**; the day shows as a path (~/root/ine/today, ~/root/ine/2027-01-03) and tapping it jumps back to today.

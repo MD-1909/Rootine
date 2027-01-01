@@ -74,24 +74,44 @@ private val TEXT = Color(0xFFE4E8EE)
 private val DIM = Color(0xFF94A3B5)
 private val CHECK_W = 36.dp
 
-/** Single-line done title with a 2dp blue strike that spans exactly the (possibly ellipsized) text. */
-private fun struckText(context: Context, text: String, maxWidthPx: Int): android.graphics.Bitmap {
+/**
+ * A struck-off row drawn as one image (widgets can't measure text): a small √ in the check column whose bar
+ * carries on as the strike through the title. Long titles wrap (up to 3 lines) and every line is struck.
+ */
+private fun struckRow(context: Context, text: String, rowWidthPx: Int): android.graphics.Bitmap {
     val d = context.resources.displayMetrics.density
+    val checkW = CHECK_W.value * d
     val paint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 15 * d * context.resources.configuration.fontScale
         typeface = android.graphics.Typeface.MONOSPACE
         color = 0xFF66768A.toInt()
     }
-    val shown = android.text.TextUtils.ellipsize(text, paint, maxWidthPx.coerceAtLeast(1).toFloat(), android.text.TextUtils.TruncateAt.END).toString()
-    val fm = paint.fontMetrics
-    val w = (paint.measureText(shown) + 2 * d).toInt().coerceAtLeast(1)
-    val h = (fm.descent - fm.ascent + 4 * d).toInt()
-    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    // Leave slack so the image never has to be shrunk to fit the row.
+    val textW = (rowWidthPx - checkW - 12 * d).toInt().coerceAtLeast(1)
+    val layout = android.text.StaticLayout.Builder.obtain(text, 0, text.length, paint, textW)
+        .setMaxLines(3).setEllipsize(android.text.TextUtils.TruncateAt.END).setIncludePad(false).build()
+    val padY = 4 * d
+    val strikeY = { line: Int -> padY + layout.getLineBaseline(line) - paint.textSize * 0.3f }
+    val h = maxOf(padY * 2 + layout.height, strikeY(0) + 12 * d).toInt()
+    val contentW = (checkW + (0 until layout.lineCount).maxOf { layout.getLineRight(it) } + 4 * d).toInt()
+    val bmp = android.graphics.Bitmap.createBitmap(contentW.coerceAtLeast(1), h, android.graphics.Bitmap.Config.ARGB_8888)
     val c = android.graphics.Canvas(bmp)
-    val baseline = 2 * d - fm.ascent
-    c.drawText(shown, 0f, baseline, paint)
-    val strikeY = baseline - paint.textSize * 0.3f
-    c.drawRect(0f, strikeY - 1 * d, w.toFloat(), strikeY + 1 * d, android.graphics.Paint().apply { color = 0xCC3794FF.toInt() })
+    c.save(); c.translate(checkW, padY); layout.draw(c); c.restore()
+
+    val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF3794FF.toInt(); style = android.graphics.Paint.Style.STROKE; strokeWidth = 2.2f * d
+        strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+    }
+    val mid = strikeY(0)
+    val root = android.graphics.Path().apply {
+        moveTo(3 * d, mid + 5 * d); lineTo(7.5f * d, mid + 3 * d); lineTo(11.5f * d, mid + 11 * d); lineTo(17 * d, mid)
+        lineTo(checkW + layout.getLineRight(0) + 2 * d, mid)
+    }
+    c.drawPath(root, stroke)
+    for (line in 1 until layout.lineCount) {
+        val y = strikeY(line)
+        c.drawLine(checkW + layout.getLineLeft(line), y, checkW + layout.getLineRight(line) + 2 * d, y, stroke)
+    }
     return bmp
 }
 private val WARN = Color(0xFFCE9178)
@@ -161,22 +181,22 @@ private fun mono(size: Int, color: Color, strike: Boolean = false) = TextStyle(
 @Composable
 private fun WidgetContent(state: AppState, now: LocalDateTime, offset: Int) {
     val size = LocalSize.current
-    val topH = (size.height - GAP) * 0.6f
+    // Schedule gets the full width on top; tasks and reminders share the bottom, each scrolling on its own.
+    val topH = (size.height - GAP) * 0.58f
     val bottomH = size.height - GAP - topH
-    val leftW = (size.width - GAP) * 0.57f
-    val rightW = size.width - GAP - leftW
+    val halfW = (size.width - GAP) / 2
     val today = now.toLocalDate()
     Column(
         GlanceModifier.fillMaxSize().appWidgetBackground()
             .cornerRadius(android.R.dimen.system_app_widget_background_radius)
     ) {
-        Row(GlanceModifier.fillMaxWidth().height(topH)) {
-            SchedulePanel(state, now, offset, leftW, topH)
-            Spacer(GlanceModifier.width(GAP))
-            TasksPanel(state, today, rightW, topH)
-        }
+        SchedulePanel(state, now, offset, size.width, topH)
         Spacer(GlanceModifier.height(GAP))
-        RemindersPanel(state, today, size.width, bottomH)
+        Row(GlanceModifier.fillMaxWidth().height(bottomH)) {
+            TasksPanel(state, today, halfW, bottomH)
+            Spacer(GlanceModifier.width(GAP))
+            RemindersPanel(state, today, size.width - GAP - halfW, bottomH)
+        }
     }
 }
 
@@ -209,7 +229,7 @@ private fun Header(title: String, right: String, rightColor: Color = Color.White
 private fun SchedulePanel(state: AppState, now: LocalDateTime, offset: Int, width: Dp, height: Dp) {
     val context = LocalContext.current
     val from = TimelineRenderer.windowStart(now).plusHours(offset.toLong())
-    Panel(R.drawable.widget_panel_tl, width, height) {
+    Panel(R.drawable.widget_panel_top, width, height) {
         Column(GlanceModifier.fillMaxSize()) {
             val range = fmtRange(from, from.plusHours(TimelineRenderer.HOURS))
             if (offset == 0) Header("SCHEDULE", range)
@@ -265,30 +285,32 @@ private val KEY = ActionParameters.Key<String>("key")
 @Composable
 private fun CheckRow(done: Boolean, text: String, tag: String?, rowWidth: Dp, action: androidx.glance.action.Action) {
     // The whole row strikes the item off, not just the √ box.
-    Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp).clickable(action), verticalAlignment = Alignment.CenterVertically) {
-        Box(GlanceModifier.size(CHECK_W), contentAlignment = Alignment.CenterStart) {
+    if (done) {
+        val context = LocalContext.current
+        val density = context.resources.displayMetrics.density
+        val bmp = struckRow(context, text, (rowWidth.value * density).toInt())
+        Box(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp).clickable(action)) {
             Image(
-                provider = ImageProvider(if (done) R.drawable.ic_root_check else R.drawable.ic_root_box),
-                contentDescription = if (done) "Mark not done" else "Mark done",
+                provider = ImageProvider(bmp),
+                contentDescription = "$text (done). Tap to undo",
+                modifier = GlanceModifier.width((bmp.width / density).dp).height((bmp.height / density).dp),
+            )
+        }
+        return
+    }
+    Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp).clickable(action), verticalAlignment = Alignment.Top) {
+        Box(GlanceModifier.width(CHECK_W).height(24.dp), contentAlignment = Alignment.CenterStart) {
+            Image(
+                provider = ImageProvider(R.drawable.ic_root_box),
+                contentDescription = "Mark done",
                 colorFilter = ColorFilter.tint(ColorProvider(BLUE)),
                 modifier = GlanceModifier.size(21.dp),
             )
         }
         Column(GlanceModifier.defaultWeight()) {
-            if (done) {
-                // Widgets can't measure text, so struck-off titles are drawn as an image whose bar ends with the text.
-                val context = LocalContext.current
-                val bmp = struckText(context, text, ((rowWidth - CHECK_W).value * context.resources.displayMetrics.density).toInt())
-                val density = context.resources.displayMetrics.density
-                Image(
-                    provider = ImageProvider(bmp),
-                    contentDescription = "$text (done)",
-                    modifier = GlanceModifier.width((bmp.width / density).dp).height((bmp.height / density).dp),
-                )
-            } else {
-                Text(text, style = mono(15, TEXT), maxLines = 2)
-                if (tag != null) Text(tag, style = mono(11, WARN))
-            }
+            // Long titles wrap onto further lines rather than being cut off.
+            Text(text, style = mono(15, TEXT), maxLines = 3)
+            if (tag != null) Text(tag, style = mono(11, WARN))
         }
     }
 }
@@ -296,7 +318,7 @@ private fun CheckRow(done: Boolean, text: String, tag: String?, rowWidth: Dp, ac
 @Composable
 private fun TasksPanel(state: AppState, today: LocalDate, width: Dp, height: Dp) {
     val tasks = tasksFor(state, today).sortedBy { it.done }
-    Panel(R.drawable.widget_panel_tr, width, height) {
+    Panel(R.drawable.widget_panel_bl, width, height) {
         Column(GlanceModifier.fillMaxSize()) {
             Header("TASKS", "${tasks.count { it.done }}/${tasks.size}")
             if (tasks.isEmpty()) Text("// all clear", style = mono(12, DIM))
@@ -314,7 +336,7 @@ private fun TasksPanel(state: AppState, today: LocalDate, width: Dp, height: Dp)
 private fun RemindersPanel(state: AppState, today: LocalDate, width: Dp, height: Dp) {
     val items = remindersFor(state, today)
     val zone = ZoneId.systemDefault()
-    Panel(R.drawable.widget_panel_bottom, width, height) {
+    Panel(R.drawable.widget_panel_br, width, height) {
         Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
             Column(GlanceModifier.fillMaxSize()) {
                 Header("REMINDERS", "${items.count { it.doneDay == null }}")
