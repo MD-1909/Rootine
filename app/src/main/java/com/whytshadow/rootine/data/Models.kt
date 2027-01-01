@@ -105,7 +105,7 @@ data class AppState(
     val deferrals: List<Deferral> = emptyList(),
     val namaz: NamazSettings = NamazSettings(),
     val review: ReviewSettings = ReviewSettings(),
-    val work: SpanSettings = SpanSettings(),
+    val work: SpanSettings = SpanSettings(start = 9 * 60, end = 17 * 60),
     val offline: SpanSettings = SpanSettings(start = 21 * 60 + 30, days = (1..7).toSet()),
     val sleep: SpanSettings = SpanSettings(start = 23 * 60, end = 6 * 60, days = (1..7).toSet()),
     val dayView: DayView = DayView.LIST,

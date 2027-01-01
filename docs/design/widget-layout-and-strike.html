@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Rootine – widget layout + strike mockups</title>
+<style>
+  :root { --blue:#3794FF; --teal:#4EC9B0; --dim:#94A3B5; --text:#E4E8EE; --border:#0E5A96; --warn:#CE9178; }
+  body { margin:0; background:#050608; color:#ccc; font-family:Segoe UI, sans-serif; padding:24px; }
+  h1 { color:#fff; font-weight:400; margin:0 0 4px; } h2 { color:#fff; font-weight:400; margin:34px 0 4px; }
+  .row { display:flex; gap:34px; flex-wrap:wrap; align-items:flex-start; }
+  .col { display:flex; flex-direction:column; gap:8px; }
+  .label { color:#9cdcfe; font-size:15px; } .desc { color:#888; font-size:12px; max-width:340px; min-height:32px; }
+  .phone { width:340px; height:640px; border-radius:30px; background:radial-gradient(circle at 30% 20%, #10243a, #04070b 70%);
+           box-shadow:0 0 0 2px #222; position:relative; overflow:hidden; font-family:"Segoe UI", Roboto, sans-serif; }
+  .w { position:absolute; inset:40px 14px 18px 14px; display:grid; gap:6px; }
+  .p { position:relative; background:rgba(8,14,22,.93); border:1px solid var(--border); border-radius:5px; padding:8px 10px; overflow:hidden;
+       box-shadow:0 0 0 3px rgba(14,127,214,.15); }
+  .p.tl { border-top-left-radius:16px; } .p.tr { border-top-right-radius:16px; } .p.bl { border-bottom-left-radius:16px; } .p.br { border-bottom-right-radius:16px; }
+  .hd { display:flex; justify-content:space-between; font-size:11px; color:var(--blue); border-bottom:1px solid rgba(14,90,150,.5); padding-bottom:4px; margin-bottom:4px; }
+  .hd b { color:#fff; font-weight:400; }
+  .tl-area { position:relative; }
+  .hr { position:absolute; left:0; right:0; border-top:1px solid rgba(55,148,255,.18); font-size:9px; color:#7F95AD; }
+  .blk { position:absolute; left:46px; right:6px; font-size:11.5px; padding:2px 7px; box-sizing:border-box; border-left:3px solid var(--blue); background:rgba(55,148,255,.2); color:#cfe4ff; }
+  .blk small { display:block; opacity:.7; font-size:9.5px; }
+  .blk.nz { border-color:var(--teal); background:rgba(78,201,176,.18); color:#c8fff2; }
+  .blk.o { border-color:#CE9178; background:rgba(206,145,120,.22); color:#f4d6ca; left:52px; }
+  .band { position:absolute; left:34px; width:3px; background:repeating-linear-gradient(135deg, rgba(106,153,85,.9) 0 2px, transparent 2px 4px); }
+  .nowl { position:absolute; left:32px; right:0; border-top:1.5px solid #FF5F5F; box-shadow:0 0 6px #FF5F5F; }
+  .nowl::before { content:"NOW"; position:absolute; left:-32px; top:-7px; font-size:9px; color:#ff8080; }
+  .arrow { position:absolute; right:8px; width:24px; height:24px; border:1px solid var(--blue); color:var(--blue); font-size:10px; display:flex; align-items:center; justify-content:center; background:#06121f; }
+  .add { position:absolute; right:8px; bottom:8px; width:30px; height:30px; border:1px solid var(--blue); color:var(--blue); font-size:18px; display:flex; align-items:center; justify-content:center; background:#06121f; }
+  .item { position:relative; height:27px; display:flex; align-items:center; font-size:13px; color:var(--text); white-space:nowrap; }
+  .item .tag { font-size:9.5px; color:var(--warn); margin-left:6px; }
+  .item.done .txt { color:#66768A; }
+  .item svg { position:absolute; left:0; top:0; overflow:visible; }
+  .item .txt { position:relative; }
+  .big .item { height:36px; font-size:16px; }
+  .strike-card { width:300px; background:rgba(8,14,22,.93); border:1px solid var(--border); border-radius:5px; padding:10px 14px; font-family:"Segoe UI", Roboto, sans-serif; }
+</style>
+</head>
+<body>
+<h1>Widget layout</h1>
+<p style="margin:0;color:#888">Same data in both. Tasks and reminders both scroll, so a few visible rows is enough; the schedule gets the full width.</p>
+<div class="row" id="layouts"></div>
+
+<h2>Strike-through from the root symbol</h2>
+<p style="margin:0 0 14px;color:#888">Shown at widget size. The unticked box stays the same in every option.</p>
+<div class="row" id="strikes"></div>
+
+<script>
+const TASKS = [['Clean desk', 0, '◂WED'], ['Water plants', 0], ['Laundry', 0], ['Pay bills', 1]];
+const REMS = [['Package delivery', 0, '⏰ 9:00 PM'], ['Return library books', 0], ['Buy groceries', 1]];
+const BOX = '<rect x="2" y="6" width="15" height="15" fill="none" stroke="#3794FF" stroke-opacity=".55" stroke-width="1.4"/>';
+
+// style: 'current' | 'over' | 'mid'
+function item(title, done, tag, style, scale = 1) {
+  const id = 'i' + Math.random().toString(36).slice(2);
+  return `<div class="item ${done ? 'done' : ''}" data-style="${style}" data-done="${done}" id="${id}" style="padding-left:${30*scale}px">
+    <svg width="1" height="${27*scale}"></svg><span class="txt">${title}</span>${!done && tag ? `<span class="tag">${tag}</span>` : ''}</div>`;
+}
+function drawItems(root) {
+  root.querySelectorAll('.item').forEach(el => {
+    const svg = el.querySelector('svg'), txt = el.querySelector('.txt');
+    const s = el.closest('.big') ? 1.3 : 1;
+    const x0 = txt.offsetLeft, x1 = x0 + txt.offsetWidth + 2;
+    const h = el.offsetHeight, mid = h / 2 + 1;
+    const style = el.dataset.style;
+    if (el.dataset.done !== '1') { svg.innerHTML = `<g transform="scale(${s})">${BOX}</g>`; return; }
+    const stroke = 'stroke="#3794FF" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+    if (style === 'current') {
+      svg.innerHTML = `<g transform="scale(${s})"><path d="M2.5,14 L6,12.6 L9.5,20.5 L14,5.5 L20,5.5" ${stroke} stroke-width="2.2"/></g>
+        <line x1="${x0}" x2="${x1}" y1="${mid}" y2="${mid}" stroke="#3794FF" stroke-opacity=".8" stroke-width="2"/>`;
+    } else if (style === 'over') {
+      // The radical's bar runs over the whole title, like the "ine" in the logo.
+      const top = h * 0.16;
+      svg.innerHTML = `<path d="M${2*s},${h*0.55} L${6*s},${h*0.48} L${9.5*s},${h*0.84} L${14*s},${top} L${x1},${top}" ${stroke} stroke-width="${2.1*s}"/>`;
+    } else {
+      // The radical is drawn smaller so its bar sits at the text's middle and becomes the strike.
+      svg.innerHTML = `<path d="M${2*s},${mid+4*s} L${5.5*s},${mid+2.5*s} L${8.5*s},${mid+9*s} L${13*s},${mid} L${x1},${mid}" ${stroke} stroke-width="${2.1*s}"/>`;
+    }
+  });
+}
+
+function schedule(height, width) {
+  const H = height, y = m => (m - 19*60) / 240 * H;   // window 7:00–11:00 PM
+  let h = '';
+  ['7PM','8PM','9PM','10PM'].forEach((t,i) => h += `<div class="hr" style="top:${i*H/4}px">${t}</div>`);
+  h += `<div class="band" style="top:${y(21*60+30)}px;height:${H-y(21*60+30)}px"></div>`;
+  h += `<div class="blk nz" style="top:${y(20*60+30)}px;height:${H/4*0.36}px">Isha · 8:30 PM</div>`;
+  h += `<div class="blk" style="top:${y(20*60+45)}px;height:${H/4*0.5}px;left:52px">Dinner <small>8:45–9:15 PM</small></div>`;
+  h += `<div class="blk" style="top:${y(19*60)}px;height:${H/4}px">Read <small>7:00–8:00 PM</small></div>`;
+  h += `<div class="blk" style="top:${y(21*60+30)}px;height:${H/8}px">Journal <small>9:30–10:00 PM</small></div>`;
+  h += `<div class="blk o" style="top:${y(22*60)}px;height:${H/8}px">Stretch <small>10:00–10:30 PM</small></div>`;
+  h += `<div style="position:absolute;right:6px;top:${y(21*60+30)+2}px;font-size:8.5px;color:#6A9955;font-weight:bold">OFFLINE</div>`;
+  h += `<div class="nowl" style="top:${y(19*60+38)}px"></div>`;
+  h += `<div class="arrow" style="top:2px">▲</div><div class="arrow" style="bottom:2px">▼</div>`;
+  return `<div class="tl-area" style="height:${H}px">${h}</div>`;
+}
+const list = (items, style) => items.map(([t,d,tag]) => item(t, d, tag, style)).join('');
+
+const layouts = document.getElementById('layouts');
+layouts.innerHTML = `
+ <div class="col"><div class="label">Current</div><div class="desc">Schedule shares the top with tasks, so it's only ~57% wide.</div>
+  <div class="phone"><div class="w" style="grid-template-columns:1.32fr 1fr;grid-template-rows:1.5fr 1fr">
+   <div class="p tl"><div class="hd"><span>› SCHEDULE</span><b>7:00–11:00 PM</b></div>${schedule(300)}</div>
+   <div class="p tr"><div class="hd"><span>› TASKS</span><b>1/4</b></div>${list(TASKS,'current')}</div>
+   <div class="p bl br" style="grid-column:1/span 2"><div class="hd"><span>› REMINDERS</span><b>2</b></div>${list(REMS,'current')}<div class="add">+</div></div>
+  </div></div></div>
+ <div class="col"><div class="label">Proposed</div><div class="desc">Schedule takes the full width on top. Tasks and reminders sit side by side below, each scrolling on its own.</div>
+  <div class="phone"><div class="w" style="grid-template-columns:1fr 1fr;grid-template-rows:1.5fr 1fr">
+   <div class="p tl tr" style="grid-column:1/span 2"><div class="hd"><span>› SCHEDULE</span><b>7:00–11:00 PM</b></div>${schedule(300)}</div>
+   <div class="p bl"><div class="hd"><span>› TASKS</span><b>1/4</b></div>${list(TASKS,'current')}</div>
+   <div class="p br"><div class="hd"><span>› REMINDERS</span><b>2</b></div>${list(REMS,'current')}<div class="add">+</div></div>
+  </div></div></div>`;
+
+const strikes = document.getElementById('strikes');
+const S = [
+  ['current', 'Current', 'Separate √ tick, and a blue strike line through the middle of the text.'],
+  ['over', 'A · Root bar over the text', 'The √\'s top bar keeps going over the whole title, so done items sit "under the root", like "ine" in the logo.'],
+  ['mid', 'B · Root bar becomes the strike', 'A smaller √ whose bar sits at mid-height and carries on through the text as the strike-through.'],
+];
+strikes.innerHTML = S.map(([st, name, desc]) => `<div class="col"><div class="label">${name}</div><div class="desc">${desc}</div>
+  <div class="strike-card"><div class="hd"><span>› TASKS</span><b>2/4</b></div>
+   ${item('Clean desk',0,'◂WED',st)}${item('Water plants',1,null,st)}${item('Laundry',0,null,st)}${item('Pay bills',1,null,st)}</div>
+  <div class="strike-card big" style="margin-top:6px"><div style="font-size:10px;color:#888;margin-bottom:2px">in the app (larger)</div>
+   ${item('Return library books',1,null,st)}${item('Buy groceries',0,null,st)}</div></div>`).join('');
+
+drawItems(document.body);
+</script>
+</body>
+</html>

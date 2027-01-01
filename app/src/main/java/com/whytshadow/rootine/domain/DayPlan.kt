@@ -143,10 +143,14 @@ fun tasksFor(state: AppState, day: LocalDate): List<TaskOccurrence> {
     return (moved + native).filter { it.key !in state.weeklyCancelled }
 }
 
-fun remindersFor(state: AppState, day: LocalDate): List<Reminder> {
+/** Reminders for [day]: open ones carry over, but a reminder with an alert on a later date stays hidden until that date. */
+fun remindersFor(state: AppState, day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<Reminder> {
     val epoch = day.toEpochDay()
     return state.reminders
-        .filter { (it.doneDay == null && it.createdDay <= epoch) || it.doneDay == epoch }
+        .filter {
+            val startsLater = it.remindAt != null && Instant.ofEpochMilli(it.remindAt).atZone(zone).toLocalDate().isAfter(day)
+            (it.doneDay == null && it.createdDay <= epoch && !startsLater) || it.doneDay == epoch
+        }
         .sortedWith(compareBy<Reminder> { it.doneDay != null }.thenBy { it.remindAt ?: Long.MAX_VALUE })
 }
 
@@ -157,7 +161,7 @@ fun undoneTasks(state: AppState, day: LocalDate) = tasksFor(state, day).filter {
  * struck off that day, and future days show open reminders with an alert on that day.
  */
 fun remindersOn(state: AppState, day: LocalDate, today: LocalDate, zone: ZoneId): List<Reminder> = when {
-    day == today -> remindersFor(state, day)
+    day == today -> remindersFor(state, day, zone)
     day.isBefore(today) -> state.reminders.filter { it.doneDay == day.toEpochDay() }
     else -> state.reminders.filter {
         it.doneDay == null && it.remindAt != null && Instant.ofEpochMilli(it.remindAt).atZone(zone).toLocalDate() == day

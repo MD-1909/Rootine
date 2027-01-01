@@ -81,6 +81,7 @@ class DayPlanTest {
         val noSleep = s.copy(sleep = s.sleep.copy(enabled = false))
         assertEquals(thu.plusDays(1).at(6 * 60), spans(noSleep, fri, fri.plusHours(2), listOf(SpanKind.OFFLINE)).single().end)
     }
+
     @Test
     fun remindersOnOtherDays() {
         val zone = ZoneOffset.UTC
@@ -90,7 +91,9 @@ class DayPlanTest {
             Reminder("doneWed", "Done Wed", thu.toEpochDay() - 2, doneDay = thu.toEpochDay() - 1),
             Reminder("fri", "Friday", thu.toEpochDay(), remindAt = fri.at(10 * 60).toInstant(zone).toEpochMilli()),
         ))
-        assertEquals(listOf("fri", "open"), remindersOn(s, thu, thu, zone).map { it.id })
+        // A reminder alerting on Friday stays out of Thursday's list, then appears once Friday begins.
+        assertEquals(listOf("open"), remindersOn(s, thu, thu, zone).map { it.id })
+        assertEquals(listOf("fri", "open"), remindersOn(s, fri, fri, zone).map { it.id })
         assertEquals(listOf("doneWed"), remindersOn(s, thu.minusDays(1), thu, zone).map { it.id })
         assertEquals(listOf("fri"), remindersOn(s, fri, thu, zone).map { it.id })
     }

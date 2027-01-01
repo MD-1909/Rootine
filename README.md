@@ -23,7 +23,7 @@ Rootine keeps three kinds of things in front of you so nothing slips, with work,
 | **Tasks** | Untimed tasks that repeat on chosen weekdays. | A chore every Wednesday, something every day |
 | **Reminders** | One-off items for today, with an optional alert. | A delivery, an errand, a call to make |
 
-Tasks and reminders are struck off with a **√** root-shaped check and a blue strike-through.
+Tasks and reminders are struck off by tapping anywhere on the row, shown with a **√** root-shaped check and a blue strike-through. In the app, long-press a reminder to edit it.
 
 ## Screenshots
 
@@ -59,7 +59,7 @@ The app is designed to be used mostly through a full-page widget with three pane
 
 ### Work, Offline and Sleep (optional)
 Three background spans, each set up in Settings, shown as hatched bands and start/end markers. They are context only: never highlighted as "now".
-- **Work** (purple): hours and days, Mon–Fri by default. Never alerts.
+- **Work** (purple): hours and days, 9 AM–5 PM Mon–Fri by default. Never alerts.
 - **Offline** (green): screens down from a start time until you wake up. Optional alert before it starts.
 - **Sleep** (indigo): bedtime to wake-up. Optional alert before bedtime.
 - Each can be shown on or hidden from the widget's timeline.
@@ -78,6 +78,7 @@ Three background spans, each set up in Settings, shown as hatched bands and star
 
 ### Carry-over rules
 - Struck-off reminders disappear the next day; unfinished ones carry over until done.
+- A reminder with an alert on a future date stays out of the list until that day begins.
 - Weekly tasks follow the end-of-day review setting above.
 - The day rolls over at midnight.
 
@@ -136,7 +137,7 @@ app/src/main/java/com/whytshadow/rootine/
 └── ui/        Compose screens (~/root/ine day views, Blueprint, Settings), quick-add pop-up
 ```
 
-Design mockups (widget styles, day views, swipe indicators) are in [`docs/design`](docs/design).
+Design mockups (widget styles, day views, swipe indicators, widget layout and strike styles) are in [`docs/design`](docs/design).
 
 ## License
 

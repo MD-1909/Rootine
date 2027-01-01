@@ -264,8 +264,9 @@ private val KEY = ActionParameters.Key<String>("key")
 
 @Composable
 private fun CheckRow(done: Boolean, text: String, tag: String?, rowWidth: Dp, action: androidx.glance.action.Action) {
-    Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(GlanceModifier.size(CHECK_W).clickable(action), contentAlignment = Alignment.CenterStart) {
+    // The whole row strikes the item off, not just the √ box.
+    Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp).clickable(action), verticalAlignment = Alignment.CenterVertically) {
+        Box(GlanceModifier.size(CHECK_W), contentAlignment = Alignment.CenterStart) {
             Image(
                 provider = ImageProvider(if (done) R.drawable.ic_root_check else R.drawable.ic_root_box),
                 contentDescription = if (done) "Mark not done" else "Mark done",

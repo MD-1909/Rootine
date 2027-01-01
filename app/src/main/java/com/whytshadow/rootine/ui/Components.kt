@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -122,10 +123,12 @@ fun RootCheck(done: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Tapping anywhere on the row toggles it; [onLongClick] (e.g. edit) is optional. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun CheckItem(done: Boolean, title: String, tag: String?, onToggle: () -> Unit, onClick: (() -> Unit)? = null) {
+fun CheckItem(done: Boolean, title: String, tag: String?, onToggle: () -> Unit, onLongClick: (() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it },
+        Modifier.fillMaxWidth().combinedClickable(onClick = onToggle, onLongClick = onLongClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RootCheck(done, onToggle)

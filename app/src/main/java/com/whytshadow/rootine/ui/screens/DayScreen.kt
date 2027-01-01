@@ -197,11 +197,12 @@ fun DayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () -> U
                     else -> "// tap + to add a reminder for this day"
                 }
             )
+            if (reminders.isNotEmpty()) Mini("// long-press a reminder to edit it")
             reminders.forEach { r ->
                 CheckItem(
                     r.doneDay != null, r.title, reminderTag(r, today),
                     onToggle = { Repo.launchUpdate { it.toggleReminder(r.id, LocalDate.now()) } },
-                    onClick = { editing = r },
+                    onLongClick = { editing = r },
                 )
             }
         }
