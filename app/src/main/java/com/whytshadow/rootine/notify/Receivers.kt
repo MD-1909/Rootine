@@ -9,6 +9,7 @@ import com.whytshadow.rootine.data.toggleReminder
 import com.whytshadow.rootine.domain.EventKind
 import com.whytshadow.rootine.domain.events
 import com.whytshadow.rootine.domain.undoneTasks
+import com.whytshadow.rootine.update.Updater
 import com.whytshadow.rootine.widget.RootineWidget
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -32,6 +33,8 @@ class AlarmReceiver : BroadcastReceiver() {
                     Repo.prune()
                     RootineWidget.refresh(context)
                     AlarmScheduler.scheduleTick(context)
+                    // Runs outside this broadcast so a slow network can't hold it up; it checks at most daily.
+                    Repo.scope.launch { Updater.dailyCheck(context.applicationContext) }
                 }
             }
         }

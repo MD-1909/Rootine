@@ -109,6 +109,8 @@ data class AppState(
     val offline: SpanSettings = SpanSettings(start = 21 * 60 + 30, days = (1..7).toSet()),
     val sleep: SpanSettings = SpanSettings(start = 23 * 60, end = 6 * 60, days = (1..7).toSet()),
     val dayView: DayView = DayView.LIST,
+    /** Check GitHub once a day for a newer release and notify. */
+    val autoCheckUpdates: Boolean = true,
     /** Epoch millis up to which alarm events have been delivered. */
     val lastAlarmAt: Long = 0,
 ) {

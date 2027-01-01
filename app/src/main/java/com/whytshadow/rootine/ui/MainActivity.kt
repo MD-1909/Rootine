@@ -50,24 +50,39 @@ import com.whytshadow.rootine.ui.theme.Pda
 import com.whytshadow.rootine.ui.theme.RootineTheme
 import com.whytshadow.rootine.widget.RootineWidgetReceiver
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
+import com.whytshadow.rootine.update.Updater
 
 class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_REVIEW = "review"
+        const val EXTRA_UPDATE = "update"
     }
 
     private val openReview = MutableStateFlow(false)
+    private val openUpdate = MutableStateFlow(false)
+
+    private fun handleUpdateIntent(intent: Intent) {
+        if (!intent.getBooleanExtra(EXTRA_UPDATE, false)) return
+        openUpdate.value = true
+        lifecycleScope.launch { Updater.checkNow(this@MainActivity) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         openReview.value = intent.getBooleanExtra(EXTRA_REVIEW, false)
+        handleUpdateIntent(intent)
         setContent {
             RootineTheme {
                 val state by Repo.state.collectAsStateWithLifecycle()
                 val review by openReview.collectAsStateWithLifecycle()
                 var tab by rememberSaveable { mutableStateOf(0) }
                 NotificationPermission()
+                val showUpdate by openUpdate.collectAsStateWithLifecycle()
+                val updateStatus by Updater.status.collectAsStateWithLifecycle()
+                if (showUpdate) UpdateDialog(updateStatus) { openUpdate.value = false; Updater.status.value = Updater.Status.Idle }
                 Column(Modifier.fillMaxSize().background(Pda.Bg).statusBarsPadding().navigationBarsPadding()) {
                     Box(Modifier.weight(1f)) {
                         when (tab) {
@@ -85,6 +100,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_REVIEW, false)) openReview.value = true
+        handleUpdateIntent(intent)
     }
 }
 

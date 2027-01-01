@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Validate version
         run: |
@@ -56,10 +58,24 @@ jobs:
       - name: Rename APK
         run: mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/Rootine-${{ github.event.inputs.version }}.apk
 
+      - name: Write release notes
+        # GitHub's generated notes only list pull requests, so build them from commit subjects since the last tag.
+        run: |
+          prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          range=${prev:+$prev..}HEAD
+          {
+            echo "## What's new"
+            git log --no-merges --pretty='- %s' "$range" | grep -v '^- README' || echo "- Maintenance"
+            if [ -n "$prev" ]; then
+              echo
+              echo "**Full changelog**: https://github.com/${{ github.repository }}/compare/$prev...${{ github.event.inputs.version }}"
+            fi
+          } > release-notes.md
+          cat release-notes.md
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version }}
           name: Rootine ${{ github.event.inputs.version }}
-          generate_release_notes: true
+          body_path: release-notes.md
           files: app/build/outputs/apk/release/Rootine-${{ github.event.inputs.version }}.apk

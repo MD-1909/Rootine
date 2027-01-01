@@ -78,6 +78,10 @@ Three background spans, each set up in Settings, shown as hatched bands and star
 - **End-of-day review** (optional, 9 PM by default): lists unfinished weekly tasks and lets you move them to tomorrow or cancel them, all at once from the notification or one by one in the app. When it's off, missed tasks are simply missed.
 - Alarms use exact scheduling and survive reboots, time changes and time zone changes.
 
+### Updates
+- Settings → **UPDATES**: checks GitHub Releases once a day (can be switched off) and notifies you when a new version is out. **Check for updates** checks on demand.
+- The update dialog shows the release notes, then downloads and installs the signed APK. Android asks you to allow installs from Rootine the first time and may ask you to confirm each update.
+
 ### Carry-over rules
 - Struck-off reminders disappear the next day; unfinished ones carry over until done.
 - A reminder with an alert on a future date stays out of the list until that day begins.
@@ -111,7 +115,7 @@ After installing, open the app once (it asks for notification permission), then 
 
 ### Releases
 
-Releases are published by the **Release APK** workflow (Actions → Release APK → *Run workflow*). Enter a tag like `v1.2.0`; the workflow runs the unit tests, builds a signed APK with `versionName` 1.2.0 (`versionCode` = major·10000 + minor·100 + patch), and publishes it as a GitHub release with generated notes.
+Releases are published by the **Release APK** workflow (Actions → Release APK → *Run workflow*). Enter a tag like `v1.2.0`; the workflow runs the unit tests, builds a signed APK with `versionName` 1.2.0 (`versionCode` = major·10000 + minor·100 + patch), and publishes it as a GitHub release. The notes list the commit subjects since the previous release (README-only commits are left out), so write commit subjects as user-facing changes. The in-app updater shows these notes.
 
 Signing uses the repository secrets `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD` and `KEY_ALIAS`. To sign local builds with the same key, create a gitignored `keystore.properties` in the project root:
 

@@ -18,6 +18,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.whytshadow.rootine.ui.UpdateDialog
+import com.whytshadow.rootine.update.Updater
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -66,8 +72,23 @@ fun SettingsScreen(state: AppState) {
                 context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             }
             ValueRow("Add widget to home", "PIN ›") { pinWidget(context) }
-            Mini("// Rootine v${context.packageManager.getPackageInfo(context.packageName, 0).versionName}")
         } }
+        SectionGap()
+
+        val updateStatus by Updater.status.collectAsStateWithLifecycle()
+        var showUpdate by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        Panel("UPDATES") {
+            SwitchRow("Check automatically", state.autoCheckUpdates, sub = "Once a day; notifies you when a new version is out") { on ->
+                Repo.launchUpdate { it.copy(autoCheckUpdates = on) }
+            }
+            ValueRow("Check for updates", if (updateStatus is Updater.Status.Checking) "…" else "CHECK ›") {
+                showUpdate = true
+                scope.launch { Updater.checkNow(context) }
+            }
+            Mini("// installed v${Updater.installedVersion(context)} · from github.com/MD-1909/Rootine")
+        }
+        if (showUpdate) UpdateDialog(updateStatus) { showUpdate = false; Updater.status.value = Updater.Status.Idle }
         SectionGap()
 
         Panel("END-OF-DAY REVIEW") {
