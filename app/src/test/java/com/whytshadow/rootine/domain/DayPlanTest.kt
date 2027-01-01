@@ -6,6 +6,7 @@ import com.whytshadow.rootine.data.Prayer
 import com.whytshadow.rootine.data.Reminder
 import com.whytshadow.rootine.data.ScheduleItem
 import com.whytshadow.rootine.data.WeeklyTask
+import com.whytshadow.rootine.data.occurrenceKey
 import com.whytshadow.rootine.data.SpanKind
 import com.whytshadow.rootine.data.SpanSettings
 import org.junit.Assert.assertEquals
@@ -52,6 +53,15 @@ class DayPlanTest {
     }
 
     @Test
+    fun tasksSortedAlphabeticallyWithDoneLast() {
+        val s = noNamaz.copy(
+            weekly = listOf(WeeklyTask("a", "laundry", setOf(4)), WeeklyTask("b", "Bills", setOf(4)), WeeklyTask("c", "Cook", setOf(4))),
+            weeklyDone = setOf(occurrenceKey("b", thu.toEpochDay())),
+        )
+        assertEquals(listOf("Cook", "laundry", "Bills"), tasksFor(s, thu).map { it.task.title })
+    }
+
+    @Test
     fun twelveHourFormatting() {
         assertEquals("12:00 AM", fmt(0))
         assertEquals("12:05 PM", fmt(12 * 60 + 5))
@@ -93,7 +103,7 @@ class DayPlanTest {
         ))
         // A reminder alerting on Friday stays out of Thursday's list, then appears once Friday begins.
         assertEquals(listOf("open"), remindersOn(s, thu, thu, zone).map { it.id })
-        assertEquals(listOf("fri", "open"), remindersOn(s, fri, fri, zone).map { it.id })
+        assertEquals(listOf("fri", "open"), remindersOn(s, fri, fri, zone).map { it.id }) // A-Z: "Friday" < "Open"
         assertEquals(listOf("doneWed"), remindersOn(s, thu.minusDays(1), thu, zone).map { it.id })
         assertEquals(listOf("fri"), remindersOn(s, fri, thu, zone).map { it.id })
     }

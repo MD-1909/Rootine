@@ -175,7 +175,7 @@ fun DayScreen(state: AppState, reviewRequested: Boolean, onReviewClosed: () -> U
         }
         SectionGap()
 
-        val tasks = tasksFor(state, date).sortedBy { it.done }
+        val tasks = tasksFor(state, date)
         Panel("TASKS", right = "${tasks.count { it.done }}/${tasks.size}") {
             if (tasks.isEmpty()) Mini(if (isToday) "// nothing due today" else "// nothing due this day")
             tasks.forEach { o ->

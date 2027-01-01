@@ -140,8 +140,13 @@ fun tasksFor(state: AppState, day: LocalDate): List<TaskOccurrence> {
         val origin = LocalDate.ofEpochDay(d.originDay)
         TaskOccurrence(task, origin, occurrenceKey(task.id, d.originDay) in state.weeklyDone, origin)
     }
+    // Open tasks first, struck-off ones after; each group A-Z.
     return (moved + native).filter { it.key !in state.weeklyCancelled }
+        .sortedWith(compareBy<TaskOccurrence> { it.done }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.task.title })
 }
+
+/** Open reminders first, struck-off ones after; each group A-Z. */
+private val alphabetical = compareBy<Reminder> { it.doneDay != null }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
 
 /** Reminders for [day]: open ones carry over, but a reminder with an alert on a later date stays hidden until that date. */
 fun remindersFor(state: AppState, day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<Reminder> {
@@ -151,7 +156,7 @@ fun remindersFor(state: AppState, day: LocalDate, zone: ZoneId = ZoneId.systemDe
             val startsLater = it.remindAt != null && Instant.ofEpochMilli(it.remindAt).atZone(zone).toLocalDate().isAfter(day)
             (it.doneDay == null && it.createdDay <= epoch && !startsLater) || it.doneDay == epoch
         }
-        .sortedWith(compareBy<Reminder> { it.doneDay != null }.thenBy { it.remindAt ?: Long.MAX_VALUE })
+        .sortedWith(alphabetical)
 }
 
 fun undoneTasks(state: AppState, day: LocalDate) = tasksFor(state, day).filter { !it.done }
@@ -162,10 +167,10 @@ fun undoneTasks(state: AppState, day: LocalDate) = tasksFor(state, day).filter {
  */
 fun remindersOn(state: AppState, day: LocalDate, today: LocalDate, zone: ZoneId): List<Reminder> = when {
     day == today -> remindersFor(state, day, zone)
-    day.isBefore(today) -> state.reminders.filter { it.doneDay == day.toEpochDay() }
+    day.isBefore(today) -> state.reminders.filter { it.doneDay == day.toEpochDay() }.sortedWith(alphabetical)
     else -> state.reminders.filter {
         it.doneDay == null && it.remindAt != null && Instant.ofEpochMilli(it.remindAt).atZone(zone).toLocalDate() == day
-    }.sortedBy { it.remindAt }
+    }.sortedWith(alphabetical)
 }
 
 /** Moves an occurrence to the following day; re-deferring updates the existing record. */

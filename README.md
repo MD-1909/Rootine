@@ -55,7 +55,7 @@ The app is designed to be used mostly through a full-page widget: the schedule a
 ### ~/root/ine (the day view)
 - Browse past and upcoming days with **◀ ▶**; the day shows as a path (~/root/ine/today, ~/root/ine/2027-01-03) and tapping it jumps back to today.
 - Four day views, switched with the tabs or by swiping sideways on the schedule (the view follows your finger and the tab highlight slides along): **List**, **Waterfall** (full-day timeline like the widget), **Now·Next** (current block with progress plus countdowns) and **Log** (the day as a terminal printout).
-- **Blueprint** is where you define the daily time blocks and weekly tasks that every day is built from.
+- **./blueprint** is where you define the daily time blocks and weekly tasks that every day is built from.
 
 ### Work, Offline and Sleep (optional)
 Three background spans, each set up in Settings, shown as hatched bands and start/end markers. They are context only: never highlighted as "now".
@@ -79,6 +79,7 @@ Three background spans, each set up in Settings, shown as hatched bands and star
 ### Carry-over rules
 - Struck-off reminders disappear the next day; unfinished ones carry over until done.
 - A reminder with an alert on a future date stays out of the list until that day begins.
+- Tasks and reminders are listed A–Z, with struck-off items below open ones.
 - Weekly tasks follow the end-of-day review setting above.
 - The day rolls over at midnight.
 

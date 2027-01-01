@@ -317,7 +317,7 @@ private fun CheckRow(done: Boolean, text: String, tag: String?, rowWidth: Dp, ac
 
 @Composable
 private fun TasksPanel(state: AppState, today: LocalDate, width: Dp, height: Dp) {
-    val tasks = tasksFor(state, today).sortedBy { it.done }
+    val tasks = tasksFor(state, today)
     Panel(R.drawable.widget_panel_bl, width, height) {
         Column(GlanceModifier.fillMaxSize()) {
             Header("TASKS", "${tasks.count { it.done }}/${tasks.size}")

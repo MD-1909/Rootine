@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Rootine – tab label casing</title>
+<style>
+  body { margin:0; background:#050608; color:#ccc; font-family:Segoe UI, sans-serif; padding:24px; }
+  h1 { color:#fff; font-weight:400; margin:0 0 16px; }
+  .opt { margin-bottom:22px; } .label { color:#9cdcfe; font-size:15px; margin-bottom:6px; }
+  .bar { width:400px; display:flex; gap:8px; background:#070B11; padding:8px 10px; font-family:"JetBrains Mono", Consolas, monospace; }
+  .tab { flex:1; text-align:center; padding:11px 0; border:1px solid rgba(14,90,150,.5); border-radius:3px; color:#94A3B5; font-size:13px; font-weight:bold; letter-spacing:1.5px; white-space:nowrap; }
+  .tab.on { border-color:#3794FF; background:#0B2A47; color:#3794FF; }
+</style>
+</head>
+<body>
+<h1>Tab bar label casing</h1>
+<div id="opts"></div>
+<script>
+const O = [
+  ['Current (mixed)', ['~/root/ine', 'BLUEPRINT', 'SETTINGS']],
+  ['A · All lowercase', ['~/root/ine', 'blueprint', 'settings']],
+  ['B · All lowercase, all paths', ['~/root/ine', '~/blueprint', '~/settings']],
+  ['C · All lowercase, relative paths', ['~/root/ine', './blueprint', './settings']],
+];
+document.getElementById('opts').innerHTML = O.map(([name, tabs]) =>
+  `<div class="opt"><div class="label">${name}</div><div class="bar">${tabs.map((t, i) =>
+     `<div class="tab ${i === 0 ? 'on' : ''}">${i === 0 ? '[' + t + ']' : t}</div>`).join('')}</div>
+   <div class="bar" style="margin-top:4px">${tabs.map((t, i) =>
+     `<div class="tab ${i === 1 ? 'on' : ''}">${i === 1 ? '[' + t + ']' : t}</div>`).join('')}</div></div>`).join('');
+</script>
+</body>
+</html>
