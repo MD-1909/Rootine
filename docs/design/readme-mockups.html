@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Rootine – README mockups</title>
+<!-- Generated README images. Each .phone is captured to docs/screenshots/<id>.png (render with ?only=<id> at 360x780, scale 3). -->
+<style>
+  @font-face { font-family:"JBM"; src:url("../../app/src/main/res/font/jetbrains_mono.ttf"); }
+  @font-face { font-family:"JBM"; font-weight:bold; src:url("../../app/src/main/res/font/jetbrains_mono_bold.ttf"); }
+  :root { --blue:#3794FF; --teal:#4EC9B0; --red:#FF5F5F; --text:#E4E8EE; --dim:#94A3B5; --border:#0E5A96; --warn:#CE9178;
+          --work:#C586C0; --off:#6A9955; --sleep:#8E8CF0; }
+  body { margin:0; background:#111; padding:20px; display:flex; flex-wrap:wrap; gap:20px; }
+  .phone { width:360px; height:780px; position:relative; overflow:hidden; background:#05080C; color:var(--text); font-family:"JBM", monospace; flex:none; }
+  .sb { height:28px; display:flex; justify-content:space-between; align-items:center; padding:0 18px; font:600 12px "Segoe UI", Roboto, sans-serif; color:#fff; }
+  .sb i { font-style:normal; letter-spacing:1px; opacity:.9; }
+  .scroll { position:absolute; top:28px; left:0; right:0; bottom:58px; overflow:hidden; padding:10px 12px; box-sizing:border-box; }
+  .tabs { position:absolute; left:0; right:0; bottom:0; height:58px; background:#070B11; display:flex; gap:7px; padding:9px 10px; box-sizing:border-box; }
+  .tabs div { flex:1; border:1px solid rgba(14,90,150,.5); border-radius:3px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:bold; letter-spacing:1.2px; color:var(--dim); white-space:nowrap; }
+  .tabs div.on { border-color:var(--blue); background:#0B2A47; color:var(--blue); }
+  .panel { position:relative; border:1px solid var(--border); border-radius:4px; background:rgba(8,14,22,.92); padding:9px 10px; margin-bottom:10px;
+           box-shadow:0 0 0 2px rgba(55,148,255,.12); }
+  .panel::after, .wp::after { content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+           background:repeating-linear-gradient(0deg, rgba(255,255,255,.028) 0 1px, transparent 1px 3px); }
+  .phd { display:flex; align-items:center; justify-content:space-between; font-size:10.5px; color:var(--blue); letter-spacing:1px; }
+  .phd b { color:#fff; font-weight:400; }
+  .rule { border-top:1px dashed var(--border); margin:6px 0 4px; }
+  .mini { font-size:9.5px; color:var(--dim); margin:2px 0; }
+  .addbtn { width:24px; height:24px; border:1px solid var(--blue); border-radius:3px; color:var(--blue); display:inline-flex; align-items:center; justify-content:center; font-size:16px; margin-left:8px; background:#06121F; }
+  .hdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .clock { text-align:right; } .clock b { font-size:24px; font-weight:400; color:#fff; } .clock span { color:var(--blue); font-size:12px; font-weight:bold; }
+  .clock div { font-size:9.5px; color:var(--blue); letter-spacing:1px; }
+  .nav { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .nav .ar { width:34px; height:34px; border:1px solid var(--border); border-radius:3px; color:var(--blue); display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .nav .d { flex:1; text-align:center; } .nav .d b { font-size:14px; color:#fff; } .nav .d div { font-size:9.5px; color:var(--blue); }
+  .sw { display:flex; border:1px solid var(--border); border-radius:3px; margin-bottom:8px; }
+  .sw div { flex:1; text-align:center; font-size:9.5px; padding:8px 0; color:var(--dim); }
+  .sw div.on { background:#0B2A47; color:var(--blue); box-shadow:inset 0 -2px 0 var(--blue); }
+  .ent { display:flex; align-items:stretch; gap:9px; padding:3px 0; }
+  .ent .bar { width:2px; background:var(--blue); } .ent.nz .bar { background:var(--teal); }
+  .ent .t { font-size:13px; } .ent .s { font-size:10px; color:var(--blue); } .ent.nz .s { color:var(--teal); }
+  .ent.past { opacity:.45; } .ent.now { background:rgba(55,148,255,.16); }
+  .ent .nowtag { margin-left:auto; align-self:center; font-size:9px; color:var(--red); padding-right:4px; }
+  .mark { display:flex; align-items:center; gap:8px; font-size:9.5px; margin:4px 0; }
+  .mark::before, .mark::after { content:""; flex:1; border-top:1px dashed currentColor; opacity:.6; }
+  .ci { position:relative; display:flex; align-items:flex-start; min-height:30px; }
+  .ci .box { width:15px; height:15px; border:1.4px solid rgba(55,148,255,.6); margin:7px 0 0 9px; flex:none; }
+  .ci .txt { margin-left:14px; padding:5px 0; font-size:13.5px; line-height:1.35; }
+  .ci .tag { display:block; font-size:9.5px; color:var(--warn); }
+  .ci.done .txt { color:var(--dim); }
+  .ci svg.strike { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+  .vr { display:flex; justify-content:space-between; align-items:center; padding:9px 0; font-size:13px; } .vr span { color:var(--blue); }
+  .sub { font-size:9px; color:var(--dim); }
+  .sw2 { width:38px; height:20px; border-radius:10px; border:1.5px solid var(--blue); background:#0B2A47; position:relative; flex:none; }
+  .sw2::after { content:""; position:absolute; right:2px; top:2px; width:13px; height:13px; border-radius:50%; background:var(--blue); }
+  .sw2.off { border-color:var(--border); background:transparent; } .sw2.off::after { right:auto; left:2px; background:var(--dim); }
+  .chips { display:flex; gap:4px; margin:4px 0; } .chips div { width:26px; height:26px; border:1px solid var(--blue); background:#0B2A47; color:var(--blue); font-size:11px; display:flex; align-items:center; justify-content:center; }
+  .bp { display:flex; align-items:center; gap:9px; padding:7px 0; font-size:13px; } .bp .bar { width:2px; height:24px; background:var(--blue); } .bp .r { color:var(--blue); font-size:11px; }
+  /* Home screen + widget (system font, as on the real widget) */
+  .home { background:radial-gradient(circle at 25% 15%, #14304d, #050a12 60%); }
+  .widget { position:absolute; left:14px; right:14px; top:44px; height:600px; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:58fr 42fr; gap:6px;
+            font-family:Roboto, "Segoe UI", sans-serif; }
+  .wp { position:relative; border:1.2px solid var(--border); background:rgba(8,14,22,.93); padding:8px 10px; box-shadow:0 0 0 2px rgba(14,127,214,.15); overflow:hidden; border-radius:5px; }
+  .wp .phd { font-family:Roboto, "Segoe UI", sans-serif; font-size:11.5px; }
+  .wp .ci .txt { font-size:14px; } .wp .ci .box { margin-left:4px; }
+  .dots { position:absolute; top:666px; left:0; right:0; text-align:center; color:#fff; font-size:10px; letter-spacing:6px; }
+  .dock { position:absolute; bottom:22px; left:22px; right:22px; display:flex; justify-content:space-between; }
+  .dock div { width:50px; height:50px; border-radius:16px; opacity:.85; }
+</style>
+</head>
+<body>
+<script>
+const NOW = 19 * 60 + 38;
+const C = { blue:'#3794FF', orange:'#CE9178', teal:'#4EC9B0', work:'#C586C0', off:'#6A9955', sleep:'#8E8CF0' };
+const h12 = h => (h % 12) || 12, ap = h => h < 12 ? 'AM' : 'PM';
+const fmt = m => { m = ((m % 1440) + 1440) % 1440; return `${h12(Math.floor(m / 60))}:${String(m % 60).padStart(2, '0')} ${ap(Math.floor(m / 60))}`; };
+const rng = (a, b) => { const A = ((a % 1440) + 1440) % 1440, B = ((b % 1440) + 1440) % 1440;
+  return ap(Math.floor(A / 60)) === ap(Math.floor(B / 60)) ? fmt(A).replace(/ (AM|PM)$/, '') + '–' + fmt(B) : fmt(A) + '–' + fmt(B); };
+const hourLbl = m => { const h = Math.floor(((m % 1440) + 1440) % 1440 / 60); return h12(h) + ap(h); };
+const lighten = (hex, w) => { const n = parseInt(hex.slice(1), 16); const ch = s => Math.round(((n >> s) & 255) * (1 - w) + 255 * w); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; };
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+
+// Demo day (same data everywhere). Blocks: [title, start, end, namaz?, colour, layer]
+const BLOCKS = [
+  ['Asr', 990, 1010, 1, C.teal, 0], ['Maghrib', 1080, 1100, 1, C.teal, 0], ['Read', 1140, 1200, 0, C.blue, 0],
+  ['Isha', 1230, 1250, 1, C.teal, 0], ['Dinner', 1245, 1275, 0, C.blue, 1],
+  ['Journal', 1290, 1320, 0, C.blue, 0], ['Stretch', 1320, 1350, 0, C.orange, 0],
+];
+const SPANS = [['work', 540, 1020, C.work, 'WORK'], ['off', 1290, 1740, C.off, 'OFFLINE'], ['sleep', 1410, 1740, C.sleep, 'SLEEP']];
+const TASKS = [['Clean desk', 0, '◂WED'], ['Laundry', 0], ['Water plants', 0], ['Pay bills', 1]];
+const REMS = [['Package delivery', 0, '⏰ 9:00 PM'], ['Return library books', 0, 'carried over'], ['Buy groceries', 1]];
+
+function timeline(from, hours, H, { widget = false } = {}) {
+  const to = from + hours * 60, y = m => Math.max(0, Math.min(H, (m - from) / (hours * 60) * H));
+  const gutter = 52, stripsX = 36; let h = '';
+  SPANS.forEach(([k, s, e, col, word], i) => {
+    if (e <= from || s >= to) return;
+    const t = y(s), b = y(e), x = stripsX + i * 4.5;
+    h += `<div style="position:absolute;left:${x}px;right:0;top:${t}px;height:${b - t}px;background:${rgba(col, .055)}"></div>`;
+    h += `<div style="position:absolute;left:${x}px;width:3px;top:${t}px;height:${b - t}px;background:repeating-linear-gradient(135deg, ${rgba(col, .85)} 0 1.5px, transparent 1.5px 3.5px)"></div>`;
+    if (s >= from) h += `<div style="position:absolute;right:4px;top:${t + 2}px;font:bold 8.5px JBM, monospace;color:${rgba(col, .9)}">${word}</div>`;
+  });
+  for (let i = 0; i < hours; i++) {
+    const yy = i * H / hours;
+    h += `<div style="position:absolute;left:0;right:0;top:${yy}px;border-top:1px solid rgba(55,148,255,.18)"></div>`;
+    h += `<div style="position:absolute;left:${gutter}px;right:0;top:${yy + H / hours / 2}px;border-top:1px dashed rgba(55,148,255,.08)"></div>`;
+    const m = from + i * 60;
+    if (!(NOW >= m - 4 && NOW < m + 18)) h += `<div style="position:absolute;left:1px;top:${yy + 2}px;font-size:9.5px;color:#7F95AD">${hourLbl(m)}</div>`;
+  }
+  BLOCKS.forEach(([title, s, e, nz, col, layer]) => {
+    if (e <= from || s >= to) return;
+    const t = y(s), b = Math.max(y(e), t + 18), l = gutter + layer * 9, active = NOW >= s && NOW < e, past = e <= NOW;
+    h += `<div style="position:absolute;left:${l}px;right:2px;top:${t}px;height:${b - t - 1}px;background:${layer ? '#080E16' : 'transparent'}"></div>`;
+    h += `<div style="position:absolute;left:${l}px;right:2px;top:${t}px;height:${b - t - 1}px;background:${rgba(col, active ? .28 : past ? .08 : .18)};border-left:3px solid ${past ? rgba(col, .4) : col};${active ? `box-shadow:0 0 8px ${col}` : ''}"></div>`;
+    const tc = lighten(col, .3), long = b - t > 34;
+    const label = nz ? `${title} · ${fmt(s)}` : title;
+    h += `<div style="position:absolute;left:${l + 9}px;right:6px;top:${t + 2}px;font-size:${widget ? 13 : 12}px;color:${tc};white-space:nowrap;overflow:hidden">${label}${!nz && !long ? ` <span style="font-size:10px;opacity:.75">${rng(s, e)}</span>` : ''}${!nz && long ? `<div style="font-size:10px;opacity:.75">${rng(s, e)}</div>` : ''}</div>`;
+  });
+  if (NOW >= from && NOW < to) {
+    const ny = y(NOW);
+    h += `<div style="position:absolute;left:0;right:0;top:0;height:${ny}px;background:rgba(0,0,0,.33)"></div>`;
+    h += `<div style="position:absolute;left:${gutter - 4}px;right:0;top:${ny}px;border-top:1.4px solid ${C.red || '#FF5F5F'};box-shadow:0 0 6px #FF5F5F"></div>`;
+    h += `<div style="position:absolute;left:1px;top:${ny - 6}px;font:bold 9px JBM, monospace;color:#ff8080">NOW</div>`;
+  }
+  return `<div style="position:relative;height:${H}px">${h}</div>`;
+}
+C.red = '#FF5F5F';
+
+const item = ([t, done, tag]) => `<div class="ci ${done ? 'done' : ''}" data-done="${done}">${done ? '' : '<div class="box"></div>'}<span class="txt" style="${done ? 'margin-left:38px' : ''}">${t}${!done && tag ? `<span class="tag">${tag}</span>` : ''}</span></div>`;
+const panel = (title, right, body, extra = '') => `<div class="panel"><div class="phd"><span>&gt; ${title}</span><span style="display:flex;align-items:center"><b>${right}</b>${extra}</span></div><div class="rule"></div>${body}</div>`;
+const status = `<div class="sb"><span>7:38</span><i>▂▄▆ ◈ ▮</i></div>`;
+const tabs = on => `<div class="tabs">${['~/root/ine', './blueprint', './settings'].map((t, i) => `<div class="${i === on ? 'on' : ''}">${i === on ? '[' + t + ']' : t}</div>`).join('')}</div>`;
+const logo = `<svg width="56" height="32" viewBox="0 0 100 56" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+  <path d="M4,34 L11,30.5 L20,52 L31,6 L96,6" stroke="#3794FF"/><circle cx="40" cy="16" r="3.2" fill="#E6EDF3" stroke="none"/>
+  <path d="M40,26 L40,50 M49,50 L49,26 M49,34 C49,28.5 53,26 58,26 C63,26 67,28.5 67,34 L67,50" stroke="#E6EDF3"/>
+  <path d="M76.5,38 L94,38 C94,30.5 90,26 85,26 C79.5,26 76.5,31 76.5,38 C76.5,45 80,50 85.5,50 C89,50 91.8,48.6 93.5,46" stroke="#E6EDF3"/></svg>`;
+const dayTop = view => `<div class="hdr">${logo}<div class="clock"><b>7:38</b> <span>PM</span><div>THU 14 JAN 2027</div></div></div>
+  <div class="nav"><div class="ar">◀</div><div class="d"><b>THU 14 JAN</b><div>~/root/ine/today</div></div><div class="ar">▶</div></div>
+  <div class="sw">${['LIST', 'WATERFALL', 'NOW·NEXT', 'LOG'].map((v, i) => `<div class="${i === view ? 'on' : ''}">${v}</div>`).join('')}</div>`;
+const tasksPanel = () => panel('TASKS', '1/4', TASKS.map(item).join(''));
+const remsPanel = () => panel('REMINDERS', '2', REMS.map(item).join(''), '<span class="addbtn">+</span>');
+const phone = (id, inner, cls = '') => `<div class="phone ${cls}" id="${id}">${status}${inner}</div>`;
+
+// Day list: entries interleaved with span markers.
+const LIST = [
+  ['m', 300, 'BACK ONLINE', C.off], ['m', 300, 'WAKE UP', C.sleep], ['e', 'Fajr', 330, 350, 1], ['e', 'Gym', 390, 440, 0],
+  ['m', 540, 'WORK', C.work], ['e', 'Dhuhr', 810, 830, 1], ['e', 'Asr', 990, 1010, 1], ['m', 1020, 'END WORK', C.work],
+  ['e', 'Maghrib', 1080, 1100, 1], ['e', 'Read', 1140, 1200, 0], ['e', 'Isha', 1230, 1250, 1], ['e', 'Dinner', 1245, 1275, 0],
+  ['m', 1290, 'OFFLINE', C.off], ['e', 'Journal', 1290, 1320, 0], ['e', 'Stretch', 1320, 1350, 0], ['m', 1410, 'SLEEP', C.sleep],
+];
+const listBody = LIST.map(r => r[0] === 'm' ? `<div class="mark" style="color:${r[3]}">${r[2]} · ${fmt(r[1])}</div>`
+  : (() => { const [, t, s, e, nz] = r; const now = NOW >= s && NOW < e && !nz, past = e <= NOW;
+      return `<div class="ent ${nz ? 'nz' : ''} ${past ? 'past' : ''} ${now ? 'now' : ''}"><div class="bar"></div><div><div class="t">${t}</div><div class="s">${nz ? 'Jamat ' + fmt(s) : rng(s, e)}</div></div>${now ? '<span class="nowtag">◀ NOW</span>' : ''}</div>`; })()).join('');
+
+const widgetMarkup = `<div class="widget">
+  <div class="wp" style="grid-column:1/span 2;border-radius:18px 18px 5px 5px"><div class="phd"><span>› SCHEDULE</span><b>7:00–11:00 PM</b></div><div class="rule" style="border-top-style:solid;opacity:.5"></div>
+    <div style="position:relative">${timeline(1140, 4, 300, { widget: true })}
+      <div class="addbtn" style="position:absolute;right:4px;top:4px;width:26px;height:26px;font-size:11px">▲</div>
+      <div class="addbtn" style="position:absolute;right:4px;bottom:4px;width:26px;height:26px;font-size:11px">▼</div></div></div>
+  <div class="wp" style="border-radius:5px 5px 5px 18px"><div class="phd"><span>› TASKS</span><b>1/4</b></div><div class="rule" style="border-top-style:solid;opacity:.5"></div>${TASKS.map(item).join('')}</div>
+  <div class="wp" style="border-radius:5px 5px 18px 5px"><div class="phd"><span>› REMINDERS</span><b>2</b></div><div class="rule" style="border-top-style:solid;opacity:.5"></div>${REMS.slice(0, 1).concat(REMS.slice(1)).map(item).join('')}
+    <div class="addbtn" style="position:absolute;right:10px;bottom:10px;width:32px;height:32px;font-size:20px">+</div></div>
+</div><div class="dots">⌂ ●</div>
+<div class="dock">${['#2e7d4f', '#2a5fa8', '#1f7fa8', '#2b8a52', '#8a6d2b'].map(c => `<div style="background:${c}"></div>`).join('')}</div>`;
+
+document.body.innerHTML = [
+  phone('widget', widgetMarkup, 'home'),
+  phone('quickadd', widgetMarkup + `<div style="position:absolute;inset:0;background:rgba(0,0,0,.72)"></div>
+    <div style="position:absolute;left:14px;right:14px;top:210px">${panel('NEW REMINDER', '', `
+      <div style="border:1.5px solid var(--blue);border-radius:3px;padding:12px;font-size:14px;margin:6px 0 10px">Call the plumber<span style="color:var(--blue)">|</span></div>
+      <div class="vr" style="padding:4px 0"><div>Notify me<div class="sub">Optional time-based alert</div></div><div class="sw2 off"></div></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px">
+        <div style="border:1px solid var(--border);padding:8px 14px;font-size:11px;font-weight:bold;color:var(--blue)">CANCEL</div>
+        <div style="border:1px solid var(--blue);background:#0B2A47;padding:8px 14px;font-size:11px;font-weight:bold;color:var(--blue)">ADD</div></div>`)}</div>`, 'home'),
+  phone('routine', `<div class="scroll">${dayTop(0)}${panel('SCHEDULE', '12 blocks', listBody)}</div>${tabs(0)}`),
+  phone('waterfall', `<div class="scroll">${dayTop(1)}${panel('SCHEDULE', '12 blocks', timeline(960, 8, 512) +
+    `<div class="mini" style="margin-top:6px"><span style="color:${C.off}">▨ offline</span> &nbsp; <span style="color:${C.sleep}">▨ sleep</span> &nbsp; <span style="color:${C.work}">▨ work</span></div>`)}</div>${tabs(0)}`),
+  phone('nownext', `<div class="scroll">${dayTop(2)}${panel('NOW', '12 blocks', `
+    <div style="border:1px solid var(--blue);border-radius:3px;background:rgba(55,148,255,.12);padding:11px;margin:4px 0">
+      <div style="font-size:9.5px;color:var(--red)">● NOW · until 8:00 PM</div><div style="font-size:19px;color:#fff;margin:5px 0">Read</div>
+      <div style="font-size:10px;color:var(--blue)">7:00–8:00 PM</div>
+      <div style="height:4px;background:#0E2235;margin-top:10px"><div style="height:4px;width:63%;background:var(--blue)"></div></div>
+      <div class="mini">22m left</div></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin:8px 0">
+      <div><div class="mini" style="color:var(--teal)">NEXT · ISHA</div><div style="font-size:22px;color:#fff">53m</div><div class="mini">at 8:30 PM</div></div>
+      <div style="text-align:right"><div class="mini" style="color:${C.off}">OFFLINE IN</div><div style="font-size:17px;color:${C.off}">1h 53m</div></div></div>
+    <div class="mini" style="color:var(--blue)">&gt; LATER TODAY · 3</div>
+    ${[['Dinner', 1245, 1275], ['Journal', 1290, 1320], ['Stretch', 1320, 1350]].map(([t, s, e]) => `<div class="ent"><div class="bar"></div><div><div class="t">${t}</div><div class="s">${rng(s, e)}</div></div></div>`).join('')}
+    <div class="mini" style="padding:6px 0 2px">▸ 7 earlier blocks done</div>`)}${tasksPanel()}${remsPanel()}</div>${tabs(0)}`),
+  phone('blueprint', `<div class="scroll"><div style="font:bold 17px JBM;color:var(--blue)">./blueprint</div><div class="mini" style="margin-bottom:10px">// the template every day is built from</div>
+    ${panel('DAILY SCHEDULE', '', `<div class="mini" style="color:var(--teal)">// namaz blocks are added automatically · configurable in settings</div>` +
+      [['Gym', 390, 440], ['Read', 1140, 1200], ['Dinner', 1245, 1275], ['Journal', 1290, 1320, '🔔 -5m'], ['Stretch', 1320, 1350]].map(([t, s, e, n]) =>
+        `<div class="bp"><div class="bar"></div><span class="r">${rng(s, e)}</span><span style="flex:1">${t}</span>${n ? `<span class="mini" style="color:var(--blue)">${n}</span>` : ''}</div>`).join(''), '<span class="addbtn">+</span>')}
+    ${panel('WEEKLY TASKS', '', [['Water plants', 'EVERY DAY'], ['Clean desk', 'WED'], ['Laundry', 'THU SUN'], ['Pay bills', 'THU']].map(([t, d]) =>
+        `<div style="padding:6px 0"><div style="font-size:13px">${t}</div><div class="mini" style="color:var(--blue)">${d}</div></div>`).join(''), '<span class="addbtn">+</span>')}</div>${tabs(1)}`),
+  phone('settings', `<div class="scroll"><div style="font:bold 17px JBM;color:var(--blue)">./settings</div><div class="mini" style="margin-bottom:10px">// system parameters</div>
+    ${panel('SYSTEM', '', `<div class="vr">Notifications<span>OK</span></div><div class="vr">Battery unrestricted<span>OK</span></div><div class="vr">Add widget to home<span>PIN ›</span></div><div class="mini">// Rootine v1.2.0</div>`)}
+    ${panel('END-OF-DAY REVIEW', '', `<div class="vr"><div>Review unfinished tasks<div class="sub">Asks to move undone weekly tasks to tomorrow or cancel</div></div><div class="sw2"></div></div><div class="vr">Review time<span>9:00 PM</span></div>`)}
+    ${panel('SLEEP', '', `<div class="vr"><div>Sleep<div class="sub">Bedtime to wake-up; offline also ends at wake-up</div></div><div class="sw2"></div></div>
+      <div class="vr">Bedtime<span>11:30 PM</span></div><div class="vr">Wake up<span>5:00 AM</span></div>
+      <div class="chips">${'MTWTFSS'.split('').map(c => `<div>${c}</div>`).join('')}</div>
+      <div class="vr">Alert<div class="sw2"></div></div><div class="vr">Before<span>15m</span></div>`)}</div>${tabs(2)}`),
+].join('');
+
+// Strike style B: a small √ whose bar carries on through the title (and through each wrapped line).
+document.fonts.ready.then(() => document.querySelectorAll('.ci.done').forEach(ci => {
+  const txt = ci.querySelector('.txt'), r0 = ci.getBoundingClientRect(), z = 1;
+  const range = document.createRange(); range.selectNodeContents(txt);
+  const lines = [...range.getClientRects()].map(r => ({ l: (r.left - r0.left) / z, r: (r.right - r0.left) / z, mid: (r.top - r0.top) / z + r.height / z * 0.56 }));
+  const m = lines[0].mid, u = 1;
+  let p = `<path d="M${9 * u},${m + 5} L${13.5 * u},${m + 3} L${17.5 * u},${m + 11} L${23 * u},${m} L${lines[0].r + 2},${m}" stroke="#3794FF" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  lines.slice(1).forEach(L => p += `<line x1="${L.l}" x2="${L.r + 2}" y1="${L.mid}" y2="${L.mid}" stroke="#3794FF" stroke-width="2.2" stroke-linecap="round"/>`);
+  ci.insertAdjacentHTML('beforeend', `<svg class="strike" width="1" height="1">${p}</svg>`);
+}));
+// ?only=<id> shows a single screen at the top-left (used to render README images with a headless browser).
+const only = new URLSearchParams(location.search).get('only');
+if (only) { document.body.style.padding = '0'; document.body.style.background = '#05080C'; document.querySelectorAll('.phone').forEach(p => { if (p.id !== only) p.remove(); }); }
+</script>
+</body>
+</html>

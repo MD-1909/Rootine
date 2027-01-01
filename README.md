@@ -27,6 +27,8 @@ Tasks and reminders are struck off by tapping anywhere on the row, shown with a 
 
 ## Screenshots
 
+<sub>Rendered mockups of the current UI with demo data (source: [`docs/design/readme-mockups.html`](docs/design/readme-mockups.html)).</sub>
+
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/widget.png" width="250"><br><sub>Home screen widget</sub></td>
@@ -36,10 +38,10 @@ Tasks and reminders are struck off by tapping anywhere on the row, shown with a 
   <tr>
     <td align="center"><img src="docs/screenshots/waterfall.png" width="250"><br><sub>~/root/ine · Waterfall</sub></td>
     <td align="center"><img src="docs/screenshots/routine.png" width="250"><br><sub>~/root/ine · List with span markers</sub></td>
-    <td align="center"><img src="docs/screenshots/blueprint.png" width="250"><br><sub>Blueprint</sub></td>
+    <td align="center"><img src="docs/screenshots/blueprint.png" width="250"><br><sub>./blueprint</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/settings.png" width="250"><br><sub>Settings</sub></td>
+    <td align="center"><img src="docs/screenshots/settings.png" width="250"><br><sub>./settings</sub></td>
     <td></td><td></td>
   </tr>
 </table>
